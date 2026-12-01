@@ -4,8 +4,12 @@ process.env.TZ = "Europe/Madrid";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const loader = require("./load-typescript.cjs");
-const { toBusinessDateTimeInput, fromBusinessDateTimeInput, businessDayKey } =
-  loader()("src/lib/business-time.ts");
+const {
+  toBusinessDateTimeInput,
+  fromBusinessDateTimeInput,
+  businessDayKey,
+  parseDateOnly,
+} = loader()("src/lib/business-time.ts");
 test("reuniones: editar y guardar sin cambios deja la misma hora (R5.1)", () => {
   for (const instant of [
     "2026-07-15T17:00:00.000Z",
@@ -33,4 +37,15 @@ test("reporte de tickets por día: el día es el de Paraguay, también en el bor
   assert.equal(businessDayKey(new Date("2026-07-16T02:30:00.000Z")), "2026-07-15");
   // 00:30 del 16/07 en Paraguay. Con una tzdata vieja (UTC−4 en invierno) sería todavía el 15.
   assert.equal(businessDayKey(new Date("2026-07-16T03:30:00.000Z")), "2026-07-16");
+});
+test("fechas sin hora: se leen por su fecha, sin convertir (R5.2)", () => {
+  // Medianoche local del día: con el reloj del dispositivo se muestra ese día en cualquier zona. Leída como
+  // instante, la medianoche UTC de `dueDate` cae a las 21:00 del día anterior en Paraguay.
+  const july15 = new Date(2026, 6, 15).getTime();
+  for (const value of [
+    "2026-07-15", // Holiday.date
+    "2026-07-15T00:00:00.000Z", // dueDate: medianoche UTC del día elegido
+    "2026-07-15T23:30:00.000Z", // otra hora del mismo día UTC
+  ])
+    assert.equal(parseDateOnly(value).getTime(), july15, value);
 });

@@ -23,6 +23,7 @@ import {
 import { api } from '@/lib/api-client';
 import { useProject } from '@/providers/project-provider';
 import { formatDuration } from '@/lib/utils';
+import { parseDateOnly } from '@/lib/business-time';
 
 interface StatsData {
  tasksByStatus: { status: string; count: number }[];
@@ -524,7 +525,7 @@ export default function ProjectReportsPage() {
  return burndown.map((point, i) => {
  const remainPct = (point.remaining / maxVal) * 100;
  const donePct = (point.completed / maxVal) * 100;
- const dateStr = new Date(point.date).toLocaleDateString('es-PY', { month: 'short', day: 'numeric' });
+ const dateStr = parseDateOnly(point.date).toLocaleDateString('es-PY', { month: 'short', day: 'numeric' });
  return (
  <div key={i} className="flex items-center gap-3">
  <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">{dateStr}</span>

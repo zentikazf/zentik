@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, RefreshCw, Link2, Unlink } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
+import { parseDateOnly } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -94,7 +95,9 @@ export default function CalendarPage() {
 
  const getEventsForDay = (day: number) => {
  return events.filter((e) => {
- const d = new Date(e.date || e.dueDate || e.startDate);
+ // Una tarea va en el día de su vencimiento, que es una fecha sin hora. Reuniones y sprints son instantes.
+ const value = e.date || e.dueDate || e.startDate;
+ const d = e.type === 'task' ? parseDateOnly(value) : new Date(value);
  return d.getDate() === day && d.getMonth() === month && d.getFullYear() === year;
  });
  };

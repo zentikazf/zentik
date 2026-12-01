@@ -54,3 +54,12 @@ export function fromBusinessDateTimeInput(value: string): string {
 export function businessDayKey(date: Date = new Date()): string {
   return toBusinessDateTimeInput(date.toISOString()).slice(0, 10);
 }
+
+/**
+ * Fecha sin hora ('YYYY-MM-DD…': `dueDate`, `Holiday.date`, el día de un burndown) → medianoche local de esa
+ * fecha, para mostrarla con el formato de siempre (patrón de `formatWorkedOn`, `lib/utils.ts`). Leída como
+ * instante con `new Date(...)`, la medianoche UTC en que llega cae a las 21:00 del día anterior en Paraguay.
+ */
+export function parseDateOnly(value: string): Date {
+  return new Date(`${value.slice(0, 10)}T00:00:00`);
+}

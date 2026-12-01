@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
+import { parseDateOnly } from '@/lib/business-time';
 import {
   FolderKanban,
   CheckCircle,
@@ -365,7 +366,7 @@ export default function DashboardPage() {
   const urgentTasks = myTasks.filter((t) => t.priority === 'URGENT' || t.priority === 'HIGH');
   const dueSoonTasks = myTasks.filter((t) => {
     if (!t.dueDate) return false;
-    const due = new Date(t.dueDate);
+    const due = parseDateOnly(t.dueDate);
     const diff = (due.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
     return diff <= 3 && diff >= 0;
   });
@@ -675,7 +676,7 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-1.5">
                   {dueSoonTasks.slice(0, 5).map((task: any) => {
-                    const dueDate = new Date(task.dueDate);
+                    const dueDate = parseDateOnly(task.dueDate);
                     const daysLeft = Math.ceil((dueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
                     return (
                       <Link key={task.id} href={`/projects/${task.projectId}/board`} className="block">
@@ -1109,7 +1110,7 @@ export default function DashboardPage() {
                                       <span className="text-muted-foreground/30">·</span>
                                       <span className="flex items-center gap-0.5 whitespace-nowrap">
                                         <CalendarDays className="h-3 w-3" />
-                                        {new Date(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                        {parseDateOnly(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                                       </span>
                                     </>
                                   )}
@@ -1149,7 +1150,7 @@ export default function DashboardPage() {
                 ) : (
                   <div className="space-y-1.5">
                     {dueSoonTasks.slice(0, 5).map((task: any) => {
-                      const dueDate = new Date(task.dueDate);
+                      const dueDate = parseDateOnly(task.dueDate);
                       const daysLeft = Math.ceil((dueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
                       return (
                         <Link key={task.id} href={`/projects/${task.projectId}/board`} className="block">
