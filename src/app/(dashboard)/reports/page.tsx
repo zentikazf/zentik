@@ -92,21 +92,34 @@ function TicketsDailySection() {
  });
  const [data, setData] = useState<TicketsDailyReport | null>(null);
  const [loading, setLoading] = useState(true);
+ // Mensaje del último pedido fallido: reemplaza al texto de vacío, que diría que no entró nada.
+ const [error, setError] = useState<string | null>(null);
  const [exporting, setExporting] = useState(false);
 
  useEffect(() => {
- if (!orgId || !range.from || !range.to) return;
+ if (!orgId) return;
+ // Con una fecha vacía no hay rango: ni skeleton colgado ni la tabla del rango anterior.
+ if (!range.from || !range.to) {
+ setLoading(false);
+ setData(null);
+ setError(null);
+ return;
+ }
  // Si el rango cambia antes de que llegue la respuesta, la respuesta vieja no pisa a la nueva.
  let stale = false;
  setLoading(true);
+ setError(null);
  api.get<TicketsDailyReport>(`/organizations/${orgId}/reports/tickets-daily?${new URLSearchParams(range)}`)
  .then((res) => {
  if (!stale) setData(res.data);
  })
  .catch((err) => {
  if (stale) return;
- if (err instanceof ApiError) toast.error('Error', err.message);
+ // Un fallo de red llega como TypeError de fetch, no como ApiError: también avisa.
+ const message = err instanceof ApiError ? err.message : 'No se pudo cargar el reporte';
+ toast.error('Error', message);
  setData(null);
+ setError(message);
  })
  .finally(() => {
  if (!stale) setLoading(false);
@@ -196,6 +209,11 @@ function TicketsDailySection() {
  {loading ? (
  <div className="p-6 space-y-3">
  {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg"/>)}
+ </div>
+ ) : error ? (
+ <div className="flex flex-col items-center py-16 text-center">
+ <BarChart3 className="mb-3 h-10 w-10 text-muted-foreground/50"/>
+ <p className="text-destructive">{error}</p>
  </div>
  ) : !data || data.rows.length === 0 ? (
  <div className="flex flex-col items-center py-16 text-center">
