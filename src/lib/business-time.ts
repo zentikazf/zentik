@@ -45,3 +45,12 @@ export function fromBusinessDateTimeInput(value: string): string {
   const offsetAt = (t: number) => Date.parse(`${toBusinessDateTimeInput(new Date(t).toISOString())}Z`) - t;
   return new Date(wall - offsetAt(wall - offsetAt(wall))).toISOString();
 }
+
+/**
+ * Instante → 'YYYY-MM-DD' del día de Paraguay: el valor de un `<input type="date">`. Sin argumento es "hoy" en
+ * Paraguay (#76). Para "hoy" no sirve `new Date().toISOString().slice(0, 10)`: da el día UTC, que desde las
+ * 21:00 de Paraguay ya es mañana.
+ */
+export function businessDayKey(date: Date = new Date()): string {
+  return toBusinessDateTimeInput(date.toISOString()).slice(0, 10);
+}

@@ -4,9 +4,8 @@ process.env.TZ = "Europe/Madrid";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const loader = require("./load-typescript.cjs");
-const { toBusinessDateTimeInput, fromBusinessDateTimeInput } = loader()(
-  "src/lib/business-time.ts",
-);
+const { toBusinessDateTimeInput, fromBusinessDateTimeInput, businessDayKey } =
+  loader()("src/lib/business-time.ts");
 test("reuniones: editar y guardar sin cambios deja la misma hora (R5.1)", () => {
   for (const instant of [
     "2026-07-15T17:00:00.000Z",
@@ -28,4 +27,10 @@ test("reuniones: el formulario muestra la hora de Paraguay (R5.1)", () => {
     toBusinessDateTimeInput("2026-07-16T01:30:00.000Z"),
     "2026-07-15T22:30",
   );
+});
+test("reporte de tickets por día: el día es el de Paraguay, también en el borde de julio (#76 R6.2, R6.4)", () => {
+  // 23:30 del 15/07 en Paraguay: en UTC y en Madrid ya es el 16.
+  assert.equal(businessDayKey(new Date("2026-07-16T02:30:00.000Z")), "2026-07-15");
+  // 00:30 del 16/07 en Paraguay. Con una tzdata vieja (UTC−4 en invierno) sería todavía el 15.
+  assert.equal(businessDayKey(new Date("2026-07-16T03:30:00.000Z")), "2026-07-16");
 });
