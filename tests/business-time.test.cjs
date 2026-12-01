@@ -49,3 +49,20 @@ test("fechas sin hora: se leen por su fecha, sin convertir (R5.2)", () => {
   ])
     assert.equal(parseDateOnly(value).getTime(), july15, value);
 });
+test("factura: el período sale en meses de Paraguay, y una de un solo mes muestra un mes (R5.5)", () => {
+  const { invoiceRangeLabel } = loader()("src/lib/invoice-period.ts");
+  // Bordes reales de una factura de julio (parsePeriod en client-billing.service.ts): el fin y el corte de mes
+  // completo caen el 1° de agosto a las 02:59:59Z.
+  const july = { periodStart: "2026-07-01T03:00:00.000Z", periodEnd: "2026-08-01T02:59:59.999Z" };
+  assert.equal(invoiceRangeLabel({ ...july, cutoffDate: null }), "Julio de 2026");
+  assert.equal(invoiceRangeLabel({ ...july, cutoffDate: july.periodEnd }), "Julio de 2026");
+  // Acumulada de junio a agosto: el mismo formato de rango que tenía el título.
+  assert.equal(
+    invoiceRangeLabel({
+      periodStart: "2026-06-01T03:00:00.000Z",
+      periodEnd: "2026-09-01T02:59:59.999Z",
+      cutoffDate: "2026-09-01T02:59:59.999Z",
+    }),
+    "Junio de 2026 – Agosto de 2026",
+  );
+});
