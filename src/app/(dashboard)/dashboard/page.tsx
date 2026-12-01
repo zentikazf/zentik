@@ -164,15 +164,17 @@ export default function DashboardPage() {
   const [ticketsModalState, setTicketsModalState] = useState<TicketsModalState>('none');
   const [selectedTicketCategory, setSelectedTicketCategory] = useState<TicketCategoryActive | null>(null);
 
-  // Filtros del breakdown — mismos del dashboard managerial. ISO para
-  // el contrato del backend (consistente con loadDashboard).
+  // Filtros del breakdown — mismos del dashboard managerial. Las fechas van como
+  // 'YYYY-MM-DD' del input: el backend las toma como días de Paraguay, con el
+  // "hasta" incluido entero (consistente con loadDashboard). El rótulo del
+  // modal las muestra tal cual.
   // useMemo evita reconstruir el objeto en cada render: sin esto, el hook
   // useTicketsBreakdown ve nueva referencia cada vez y disparaba 3 calls
   // duplicados al endpoint en milisegundos.
   const ticketsBreakdownFilters = useMemo(
     () => ({
-      startDate: filterStartDate ? new Date(filterStartDate).toISOString() : undefined,
-      endDate: filterEndDate ? new Date(filterEndDate + 'T23:59:59').toISOString() : undefined,
+      startDate: filterStartDate || undefined,
+      endDate: filterEndDate || undefined,
       clientId: filterClientId || undefined,
       memberId: filterMemberId || undefined,
     }),
@@ -194,8 +196,9 @@ export default function DashboardPage() {
   const loadDashboard = useCallback(async () => {
     if (!orgId || !isManagerial) return;
     const params = new URLSearchParams();
-    if (filterStartDate) params.set('startDate', new Date(filterStartDate).toISOString());
-    if (filterEndDate) params.set('endDate', new Date(filterEndDate + 'T23:59:59').toISOString());
+    // 'YYYY-MM-DD' del input: el backend lo toma como día de Paraguay, con el "hasta" incluido entero.
+    if (filterStartDate) params.set('startDate', filterStartDate);
+    if (filterEndDate) params.set('endDate', filterEndDate);
     if (filterClientId) params.set('clientId', filterClientId);
     if (filterMemberId) params.set('memberId', filterMemberId);
     const qs = params.toString();

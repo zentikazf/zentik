@@ -27,8 +27,11 @@ export default function CalendarPage() {
  const load = async () => {
  setLoading(true);
  try {
- const startDate = new Date(year, month, 1).toISOString();
- const endDate = new Date(year, month + 1, 0).toISOString();
+ // Primer y último día del mes como 'YYYY-MM-DD': el backend los toma como días de Paraguay y trae el
+ // último día entero.
+ const mm = String(month + 1).padStart(2, '0');
+ const startDate = `${year}-${mm}-01`;
+ const endDate = `${year}-${mm}-${new Date(year, month + 1, 0).getDate()}`;
  const res = await api.get<any[]>(`/calendar/events?startDate=${startDate}&endDate=${endDate}`);
  setEvents(Array.isArray(res.data) ? res.data : []);
  } catch (err) {

@@ -27,6 +27,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { formatRelative, getInitials, cn, formatHoursFromMinutes, formatWorkedOn } from '@/lib/utils';
 import { TASK_TYPE_OPTIONS } from '@/lib/task-utils';
+import { businessDayKey } from '@/lib/business-time';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAuth } from '@/hooks/use-auth';
 import { TaskApprovalOtpModal } from '@/components/task/task-approval-otp-modal';
@@ -105,7 +106,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
 
  // H4 — Registrar horas (carga manual)
  const [hoursToLog, setHoursToLog] = useState('');
- const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
+ const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => businessDayKey());
  const [logNote, setLogNote] = useState('');
  const [loggingHours, setLoggingHours] = useState(false);
  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -421,8 +422,10 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  (s: number, e: any) => s + (e.minutes ?? Math.round((e.duration ?? 0) / 60)),
  0,
  );
- const todayStr = new Date().toLocaleDateString('en-CA');
- const taskDayStr = task.createdAt ? task.createdAt.slice(0, 10) : undefined;
+ const todayStr = businessDayKey();
+ // Día de Paraguay en que se creó: con el día UTC, una tarea creada después de las 21:00 tenía el mínimo
+ // del selector después del máximo (hoy) y no dejaba elegir ninguna fecha.
+ const taskDayStr = task.createdAt ? businessDayKey(new Date(task.createdAt)) : undefined;
 
  // Layout root: sheet usa padding compacto y scroll completo, page usa max-w-6xl
  const rootClass = isSheet

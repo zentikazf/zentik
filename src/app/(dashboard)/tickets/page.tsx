@@ -41,6 +41,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, ApiError, getToken } from '@/lib/api-client';
+import { businessDayKey } from '@/lib/business-time';
 import { useOrg } from '@/providers/org-provider';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -485,7 +486,7 @@ export default function TicketsPage() {
       }
 
       const blob = await res.blob();
-      const filename = `tickets-${new Date().toISOString().slice(0, 10)}.csv`;
+      const filename = `tickets-${businessDayKey()}.csv`;
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objUrl;

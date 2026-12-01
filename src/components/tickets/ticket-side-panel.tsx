@@ -40,6 +40,7 @@ import {
 import { cn, getInitials } from '@/lib/utils';
 import { CRITICALITY_LABEL, criticalityStyle } from '@/lib/criticality';
 import { api, ApiError } from '@/lib/api-client';
+import { businessDayKey } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 import { ticketService } from '@/services/ticket.service';
 import { TicketActionBar } from './ticket-action-bar';
@@ -81,7 +82,7 @@ export function TicketSidePanel({
 
   // H4 — Registrar horas en la tarea del ticket
   const [hoursToLog, setHoursToLog] = useState('');
-  const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
+  const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => businessDayKey());
   const [logNote, setLogNote] = useState('');
   const [loggingHours, setLoggingHours] = useState(false);
 
@@ -210,7 +211,7 @@ export function TicketSidePanel({
   };
 
   const sla = ticket && (ticket.slaResponseBreached || ticket.slaResolutionBreached);
-  const todayStr = new Date().toLocaleDateString('en-CA');
+  const todayStr = businessDayKey();
   const assignee = ticket?.task?.assignments?.[0]?.user;
   const criticality = ticket?.criticality || ticket?.categoryConfig?.criticality || ticket?.priority;
   const criticalityBadge = criticality ? criticalityStyle(criticality) : null;

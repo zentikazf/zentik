@@ -5,6 +5,7 @@ import { Sliders, AlertTriangle, Check, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, ApiError } from '@/lib/api-client';
+import { currentBillingMonth } from '@/lib/billing-v2';
 import { toast } from '@/hooks/use-toast';
 
 interface AccountOption {
@@ -22,12 +23,6 @@ interface Props {
   onMapped: () => void;
 }
 
-// Mes actual (interno, oculto): solo se usa para LISTAR las cuentas Botmaker. Las cuentas existen
-// independientemente del mes; el admin no elige período acá, solo mapea.
-function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
-}
-
 /**
  * #23 — Selector de cuenta Botmaker para mapear (fija Client.botmakerAccountId). Marca las ya mapeadas a
  * otro cliente. Sin selector de período: mapear es lo único que se hace acá.
@@ -40,8 +35,10 @@ export function MappingSelect({ orgId, clientId, currentAccountId, onMapped }: P
   const load = useCallback(async () => {
     setAccounts(null);
     try {
+      // Mes actual de Paraguay (interno, oculto): solo se usa para LISTAR las cuentas Botmaker. Las cuentas
+      // existen independientemente del mes; el admin no elige período acá, solo mapea.
       const res = await api.get<{ enabled: boolean; accounts: AccountOption[] }>(
-        `/organizations/${orgId}/billing/botmaker/accounts?period=${currentMonth()}`,
+        `/organizations/${orgId}/billing/botmaker/accounts?period=${currentBillingMonth()}`,
       );
       setEnabled(res.data.enabled);
       setAccounts(res.data.accounts);
