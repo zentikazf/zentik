@@ -21,6 +21,7 @@ import {
  Flag,
 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
+import { parseDateOnly } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
@@ -156,13 +157,13 @@ export default function PortalProjectDetail() {
       {project.startDate && (
        <div className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
         <Calendar className="h-3.5 w-3.5"/>
-        {new Date(project.startDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+        {parseDateOnly(project.startDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
        </div>
       )}
       {project.endDate && (
        <div className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
         <Flag className="h-3.5 w-3.5"/>
-        {new Date(project.endDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+        {parseDateOnly(project.endDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
        </div>
       )}
      </div>
@@ -334,7 +335,7 @@ export default function PortalProjectDetail() {
             {task.dueDate && (
              <span className="hidden sm:flex items-center gap-1 text-[11px] text-muted-foreground">
               <Clock className="h-3 w-3"/>
-              {new Date(task.dueDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+              {parseDateOnly(task.dueDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
              </span>
             )}
            </div>

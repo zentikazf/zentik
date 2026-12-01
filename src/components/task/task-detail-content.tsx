@@ -17,7 +17,7 @@ import {
  ArrowLeft, Calendar, Tag, User, Clock, CheckCircle2, Paperclip,
  Download, File as FileIcon, Image, FileText, Plus, Send, MessageSquare,
  Upload, Shield, Eye, EyeOff, AlertTriangle, DollarSign, XCircle,
- Trash2, Pencil, Check, MessagesSquare,
+ Trash2, Pencil, Check, MessagesSquare, Lock,
 } from 'lucide-react';
 import { TicketChat } from '@/components/tickets/ticket-chat';
 import {
@@ -27,6 +27,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { formatRelative, getInitials, cn, formatHoursFromMinutes, formatWorkedOn } from '@/lib/utils';
 import { TASK_TYPE_OPTIONS } from '@/lib/task-utils';
+import { businessDayKey } from '@/lib/business-time';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAuth } from '@/hooks/use-auth';
 import { TaskApprovalOtpModal } from '@/components/task/task-approval-otp-modal';
@@ -92,6 +93,9 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  // #74: chat del ticket. Estado propio (no dentro de `task`) porque `patchTask` reemplaza
  // `task` con la respuesta del PATCH, que no trae `ticket` ni `isChannelMember`.
  const [ticketChat, setTicketChat] = useState<{ channelId: string; isMember: boolean } | null>(null);
+ // #75: tarea creada desde un ticket → descripción de solo lectura. Estado propio por lo mismo
+ // que `ticketChat`; no se deriva de `ticketChat` porque es null si el ticket no tiene canal.
+ const [isFromTicket, setIsFromTicket] = useState(false);
  const [joiningChat, setJoiningChat] = useState(false);
  const [showRejections, setShowRejections] = useState(false);
  const [confirmDelete, setConfirmDelete] = useState(false);
@@ -102,7 +106,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
 
  // H4 — Registrar horas (carga manual)
  const [hoursToLog, setHoursToLog] = useState('');
- const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
+ const [workedOnDraft, setWorkedOnDraft] = useState<string>(() => businessDayKey());
  const [logNote, setLogNote] = useState('');
  const [loggingHours, setLoggingHours] = useState(false);
  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -127,6 +131,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  try {
  const res = await api.get(`/tasks/${taskId}`);
  setTask(res.data);
+ setIsFromTicket(!!res.data.ticket);
  const chatChannelId: string | null = res.data.ticket?.channelId ?? null;
  setTicketChat(chatChannelId ? { channelId: chatChannelId, isMember: !!res.data.isChannelMember } : null);
  if (!chatChannelId) setTab((t) => (t === 'chat' ? 'comments' : t));
@@ -417,8 +422,10 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  (s: number, e: any) => s + (e.minutes ?? Math.round((e.duration ?? 0) / 60)),
  0,
  );
- const todayStr = new Date().toLocaleDateString('en-CA');
- const taskDayStr = task.createdAt ? task.createdAt.slice(0, 10) : undefined;
+ const todayStr = businessDayKey();
+ // Día de Paraguay en que se creó: con el día UTC, una tarea creada después de las 21:00 tenía el mínimo
+ // del selector después del máximo (hoy) y no dejaba elegir ninguna fecha.
+ const taskDayStr = task.createdAt ? businessDayKey(new Date(task.createdAt)) : undefined;
 
  // Layout root: sheet usa padding compacto y scroll completo, page usa max-w-6xl
  const rootClass = isSheet
@@ -504,7 +511,15 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
 
  <Separator className="my-4"/>
 
- {editDesc ? (
+ {isFromTicket ? (
+ <div className="flex items-start gap-2">
+ <Lock className="h-3.5 w-3.5 shrink-0 mt-1 text-muted-foreground"/>
+ <div className="space-y-1.5">
+ <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">{task.description || 'Sin descripción'}</p>
+ <p className="text-xs text-muted-foreground">Es lo que escribió el cliente. Para agregar contexto usá los comentarios internos o el chat con el cliente.</p>
+ </div>
+ </div>
+ ) : editDesc ? (
  <Textarea autoFocus value={descDraft} onChange={(e) => setDescDraft(e.target.value)} onBlur={saveDesc} rows={6} className="border-none px-0 focus-visible:ring-0 resize-none" placeholder="Agregar descripción..."/>
  ) : (
  <p onClick={() => setEditDesc(true)} className="whitespace-pre-wrap text-sm text-muted-foreground cursor-text hover:bg-muted/50 rounded-lg px-1 -mx-1 py-1 transition-colors min-h-[3rem]">{task.description || 'Haz clic para agregar una descripción...'}</p>

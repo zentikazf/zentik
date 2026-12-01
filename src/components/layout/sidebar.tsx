@@ -18,6 +18,7 @@ import {
  LogOut,
  Bell,
  Receipt,
+ ChartColumn,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn, getInitials } from '@/lib/utils';
@@ -44,6 +45,7 @@ const navItems: NavItem[] = [
  { name: 'Facturación v2', href: '/clients/facturacionv2', icon: Receipt, permission: 'manage:billing' },
  { name: 'Proyectos', href: '/projects', icon: FolderKanban, permission: 'read:projects' },
  { name: 'Aprobaciones', href: '/approvals', icon: ClipboardCheck, permission: 'manage:projects' },
+ { name: 'Reportes', href: '/reports', icon: ChartColumn, permission: 'manage:projects' },
  { name: 'Soporte', href: '/tickets', icon: TicketCheck, permission: 'read:projects' },
  { name: 'Configuracion', href: '/settings', icon: Settings, permission: 'manage:members' },
 ];

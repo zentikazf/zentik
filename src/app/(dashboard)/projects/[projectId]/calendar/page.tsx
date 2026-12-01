@@ -27,6 +27,7 @@ import {
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { fromBusinessDateTimeInput, parseDateOnly, toBusinessDateTimeInput } from '@/lib/business-time';
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -110,7 +111,9 @@ export default function ProjectCalendarPage() {
 
  const getEventsForDay = (day: number) => {
  return allEvents.filter((e) => {
- const d = new Date(e.date || e.dueDate || e.startDate);
+ // Una tarea va en el día de su vencimiento, que es una fecha sin hora. Reuniones y sprints son instantes.
+ const value = e.date || e.dueDate || e.startDate;
+ const d = e.type === 'task' ? parseDateOnly(value) : new Date(value);
  return d.getDate() === day && d.getMonth() === month && d.getFullYear() === year;
  });
  };
@@ -142,8 +145,8 @@ export default function ProjectCalendarPage() {
  setForm({
  title: meeting.title || '',
  description: meeting.description || '',
- date: meeting.date ? new Date(meeting.date).toISOString().slice(0, 16) : '',
- endDate: meeting.endDate ? new Date(meeting.endDate).toISOString().slice(0, 16) : '',
+ date: meeting.date ? toBusinessDateTimeInput(meeting.date) : '',
+ endDate: meeting.endDate ? toBusinessDateTimeInput(meeting.endDate) : '',
  location: meeting.location || '',
  notifyClient: meeting.notifyClient || false,
  });
@@ -165,8 +168,8 @@ export default function ProjectCalendarPage() {
  const payload = {
  title: form.title,
  description: form.description || undefined,
- date: new Date(form.date).toISOString(),
- endDate: form.endDate ? new Date(form.endDate).toISOString() : undefined,
+ date: fromBusinessDateTimeInput(form.date),
+ endDate: form.endDate ? fromBusinessDateTimeInput(form.endDate) : undefined,
  location: form.location || undefined,
  notifyClient: form.notifyClient,
  };

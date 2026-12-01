@@ -12,6 +12,7 @@ import { useOrg } from '@/providers/org-provider';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
 import { formatCurrency, formatDate, formatWorkedOn } from '@/lib/utils';
+import { invoiceRangeLabel } from '@/lib/invoice-period';
 import {
   CYCLE_STATUS_CONFIG,
   CreditNoteSummary,
@@ -220,12 +221,9 @@ export default function CycleDetailPage() {
 
   const { cycle, transactions, grupos } = data;
   const conf = CYCLE_STATUS_CONFIG[cycle.status];
-  const startMonth = cycle.periodStart.slice(0, 7);
-  const endMonth = (cycle.cutoffDate ?? cycle.periodEnd).slice(0, 7);
-  const periodoLabel =
-    startMonth === endMonth
-      ? formatPeriodLabel(startMonth)
-      : `${formatPeriodLabel(startMonth)} – ${formatPeriodLabel(endMonth)}`;
+  // Meses de Paraguay, igual que en el portal. Cortado sobre el ISO UTC, el fin de mes (1° del mes
+  // siguiente a las 02:59:59Z) hacía decir "Julio de 2026 – Agosto de 2026" a una factura de julio.
+  const periodoLabel = invoiceRangeLabel(cycle);
   const desglosado = grupos.length > 1;
 
   return (

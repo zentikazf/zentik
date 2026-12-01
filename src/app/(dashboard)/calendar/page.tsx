@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, RefreshCw, Link2, Unlink } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
+import { parseDateOnly } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -26,8 +27,11 @@ export default function CalendarPage() {
  const load = async () => {
  setLoading(true);
  try {
- const startDate = new Date(year, month, 1).toISOString();
- const endDate = new Date(year, month + 1, 0).toISOString();
+ // Primer y último día del mes como 'YYYY-MM-DD': el backend los toma como días de Paraguay y trae el
+ // último día entero.
+ const mm = String(month + 1).padStart(2, '0');
+ const startDate = `${year}-${mm}-01`;
+ const endDate = `${year}-${mm}-${new Date(year, month + 1, 0).getDate()}`;
  const res = await api.get<any[]>(`/calendar/events?startDate=${startDate}&endDate=${endDate}`);
  setEvents(Array.isArray(res.data) ? res.data : []);
  } catch (err) {
@@ -94,7 +98,9 @@ export default function CalendarPage() {
 
  const getEventsForDay = (day: number) => {
  return events.filter((e) => {
- const d = new Date(e.date || e.dueDate || e.startDate);
+ // Una tarea va en el día de su vencimiento, que es una fecha sin hora. Reuniones y sprints son instantes.
+ const value = e.date || e.dueDate || e.startDate;
+ const d = e.type === 'task' ? parseDateOnly(value) : new Date(value);
  return d.getDate() === day && d.getMonth() === month && d.getFullYear() === year;
  });
  };

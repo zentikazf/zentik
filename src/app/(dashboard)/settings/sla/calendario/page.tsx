@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, ApiError } from '@/lib/api-client';
+import { parseDateOnly } from '@/lib/business-time';
 import { useOrg } from '@/providers/org-provider';
 import { toast } from '@/hooks/use-toast';
 import { CalendarDays, Clock, Plus, Trash2 } from 'lucide-react';
@@ -275,7 +276,7 @@ export default function SlaCalendarPage() {
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-medium">{h.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {new Date(h.date).toLocaleDateString('es-PY', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {parseDateOnly(h.date).toLocaleDateString('es-PY', { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                   {h.recurring && <Badge variant="secondary" className="text-[10px]">Anual</Badge>}
                 </div>

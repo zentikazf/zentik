@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FolderKanban, MessageSquarePlus, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
+import { parseDateOnly } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
@@ -148,7 +149,7 @@ export default function PortalProjectsPage() {
  {project.endDate && (
  <span className="flex items-center gap-1.5 text-muted-foreground ml-auto">
  <Clock className="h-4 w-4 text-muted-foreground"/>
- {new Date(project.endDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+ {parseDateOnly(project.endDate).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
  </span>
  )}
  </div>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Clock, AlertTriangle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
+import { businessDayKey } from '@/lib/business-time';
 import { toast } from '@/hooks/use-toast';
 
 interface TaskHoursGateDialogProps {
@@ -49,12 +50,12 @@ export function TaskHoursGateDialog({
 }: TaskHoursGateDialogProps) {
   const [step, setStep] = useState<'log' | 'escape'>('log');
   const [hours, setHours] = useState('');
-  const [workedOn, setWorkedOn] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
+  const [workedOn, setWorkedOn] = useState<string>(() => businessDayKey());
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const todayStr = new Date().toLocaleDateString('en-CA');
+  const todayStr = businessDayKey();
   const endpoint = logHoursEndpoint?.replace(/^POST\s+/i, '') ?? `/tasks/${taskId}/time-entries`;
 
   const reset = () => {
@@ -62,7 +63,7 @@ export function TaskHoursGateDialog({
     setHours('');
     setNote('');
     setReason('');
-    setWorkedOn(new Date().toLocaleDateString('en-CA'));
+    setWorkedOn(businessDayKey());
   };
 
   const close = () => {
