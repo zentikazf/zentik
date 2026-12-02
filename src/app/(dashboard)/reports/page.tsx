@@ -25,7 +25,7 @@ import { api, ApiError, getToken } from '@/lib/api-client';
 import { useOrg } from '@/providers/org-provider';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
-import { cn, formatDuration, getInitials } from '@/lib/utils';
+import { cn, formatDuration, formatHours, getInitials } from '@/lib/utils';
 import { businessDayKey } from '@/lib/business-time';
 
 interface TeamMonthlyItem {
@@ -386,7 +386,7 @@ export default function ReportsPage() {
  </div>
  </td>
  <td className="px-5 py-3.5 text-right text-foreground font-medium">{m.completedTasks}</td>
- <td className="px-5 py-3.5 text-right text-foreground font-medium">{m.hours}h</td>
+ <td className="px-5 py-3.5 text-right text-foreground font-medium">{formatHours(m.hours)}</td>
  <td className="px-5 py-3.5 text-right text-muted-foreground">
  {m.avgDaysPerTask > 0 ? `${m.avgDaysPerTask}d` : '—'}
  </td>
