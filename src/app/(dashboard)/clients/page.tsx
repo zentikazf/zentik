@@ -32,6 +32,7 @@ import {
 import { Building, Plus, Search, Pencil, Trash2, FolderKanban, Mail, Phone, Globe, KeyRound, Clock, MoreHorizontal, Eye, EyeOff, Copy, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api-client';
+import { formatHours } from '@/lib/utils';
 import { useOrg } from '@/providers/org-provider';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -489,7 +490,7 @@ export default function ClientsPage() {
                         <Clock className="h-3 w-3" /> Horas contratadas
                       </span>
                       <span className={`font-semibold ${percentUsed >= 100 ? 'text-destructive' : percentUsed >= 80 ? 'text-warning' : 'text-foreground'}`}>
-                        {available.toFixed(0)}h / {contracted}h
+                        {formatHours(available)} / {formatHours(contracted)}
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-muted overflow-hidden">

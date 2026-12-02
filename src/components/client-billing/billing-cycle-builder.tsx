@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatHours } from '@/lib/utils';
 import { CloseCycleDialog } from './close-cycle-dialog';
 import { CancelCycleDialog } from './cancel-cycle-dialog';
 import { WriteOffCycleDialog } from './write-off-cycle-dialog';
@@ -92,7 +92,7 @@ function RowLine({ row, currency }: { row: BillingRow; currency: string }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-4">
-        <span className="font-mono text-xs text-muted-foreground">{row.hours.toFixed(2)}h</span>
+        <span className="font-mono text-xs text-muted-foreground">{formatHours(row.hours)}</span>
         <span className="w-24 text-right font-mono text-sm font-semibold text-foreground">
           {row.priceAmount ? formatCurrency(row.priceAmount, row.priceCurrency ?? currency) : '—'}
         </span>

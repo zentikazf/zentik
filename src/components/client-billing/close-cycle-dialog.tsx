@@ -17,7 +17,7 @@ import {
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { useDebounce } from '@/hooks/use-debounce';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, formatHours } from '@/lib/utils';
 import { CyclePreview, formatPeriodLabel } from './types';
 
 interface Props {
@@ -34,16 +34,6 @@ interface Props {
 // número que se lee no sería el que se estampa — que es justo el bug que arregla #60.
 function untilToIso(until: string): string {
   return new Date(`${until}T23:59:59.999`).toISOString();
-}
-
-// Horas con coma decimal es-PY (mismo formato que formatHoursFromMinutes de lib/utils, pero acá la
-// entrada ya viene en horas: `grupos[].horasMes`).
-function formatHours(hours: number): string {
-  const value = new Intl.NumberFormat('es-PY', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  }).format(hours);
-  return `${value} h`;
 }
 
 // Conteos del preview. Son CANTIDADES (movimientos/horas), no montos: la plata sale siempre como

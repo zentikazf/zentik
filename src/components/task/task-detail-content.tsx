@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatRelative, getInitials, cn, formatHoursFromMinutes, formatWorkedOn } from '@/lib/utils';
+import { formatRelative, getInitials, cn, formatHoursFromMinutes, formatWorkedOn, formatHours } from '@/lib/utils';
 import { TASK_TYPE_OPTIONS } from '@/lib/task-utils';
 import { businessDayKey } from '@/lib/business-time';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -786,7 +786,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  </div>
  {task.type === 'SUPPORT' && clientHours && (
  <div className="flex items-center justify-between text-[10px]">
- <span className="text-muted-foreground">Disponibles: {clientHours.availableHours.toFixed(1)}h / {clientHours.contractedHours}h</span>
+ <span className="text-muted-foreground">Disponibles: {formatHours(clientHours.availableHours)} / {formatHours(clientHours.contractedHours)}</span>
  {task.estimatedHours && task.estimatedHours > clientHours.availableHours && (
  <span className="flex items-center gap-1 text-destructive font-medium">
  <AlertTriangle className="h-3 w-3"/> Excede

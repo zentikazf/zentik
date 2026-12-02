@@ -8,7 +8,7 @@ import { Clock, DollarSign, TrendingUp, CheckCircle2, Circle, ChevronDown, Chevr
 import { useAuth } from '@/hooks/use-auth';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, formatHours } from '@/lib/utils';
 import { taxLabel } from '@/lib/tax';
 import { BucketCard, TaxTag } from '@/components/client-billing/bucket-card';
 import { monthKeyOf, monthLabelEs, rowDateShort } from '@/lib/hours-month';
@@ -200,7 +200,7 @@ function BucketInvoices({ title, invoices, dateLabel }: {
               incluido" y una anterior a #63 sin ninguna. */}
           <TaxTag taxMode={inv.taxMode} />
          </div>
-         <p className="font-mono text-[11px] text-muted-foreground">{inv.hours.toFixed(2)}h</p>
+         <p className="font-mono text-[11px] text-muted-foreground">{formatHours(inv.hours)}</p>
          {/* #65 A3 — el importe de arriba ya viene NETO de las notas de crédito. Sin esta línea el
              número aparecería achicado sin explicación y el cliente no podría conciliarlo contra el
              PDF que tiene en la mano. */}
@@ -259,7 +259,7 @@ function BucketMonths({
        <p className="font-mono text-sm font-semibold text-foreground">
         {formatCurrency(m.pendiente, currency)}
        </p>
-       <p className="font-mono text-[11px] text-muted-foreground">{m.horas.toFixed(2)}h</p>
+       <p className="font-mono text-[11px] text-muted-foreground">{formatHours(m.horas)}</p>
       </div>
      </li>
     ))}
@@ -612,9 +612,9 @@ export default function PortalHoursPage() {
       <TrendingUp className="h-4 w-4 text-success"/>
       <p className="text-xs text-muted-foreground">Disponibles</p>
      </div>
-     <p className="text-2xl font-bold text-foreground">{data.availableHours.toFixed(1)}h</p>
+     <p className="text-2xl font-bold text-foreground">{formatHours(data.availableHours)}</p>
      {data.loanedHours > 0 && (
-      <p className="text-[11px] text-warning">+{data.loanedHours.toFixed(1)}h en préstamo</p>
+      <p className="text-[11px] text-warning">+{formatHours(data.loanedHours)} en préstamo</p>
      )}
     </div>
     <div className="rounded-xl border border-border bg-card p-5">
@@ -622,8 +622,8 @@ export default function PortalHoursPage() {
       <Clock className="h-4 w-4 text-primary"/>
       <p className="text-xs text-muted-foreground">Consumidas</p>
      </div>
-     <p className="text-2xl font-bold text-foreground">{data.usedHours.toFixed(1)}h</p>
-     <p className="text-[11px] text-muted-foreground">de {data.contractedHours.toFixed(1)}h contratadas</p>
+     <p className="text-2xl font-bold text-foreground">{formatHours(data.usedHours)}</p>
+     <p className="text-[11px] text-muted-foreground">de {formatHours(data.contractedHours)} contratadas</p>
     </div>
    </div>
 
@@ -747,7 +747,7 @@ export default function PortalHoursPage() {
           <div>
            <p className="text-sm font-semibold text-foreground">{monthLabelEs(key)}</p>
            <p className="text-[11px] text-muted-foreground">
-            {txs.length} {txs.length === 1 ? 'registro' : 'registros'} · {monthHours.toFixed(2)}h
+            {txs.length} {txs.length === 1 ? 'registro' : 'registros'} · {formatHours(monthHours)}
             {statement && ` · ${statement.items.length} variable(s)`}
            </p>
           </div>
@@ -889,15 +889,15 @@ export default function PortalHoursPage() {
                     mínimo legible. */}
                 <td
                  className="px-4 py-3 text-right font-mono text-sm text-foreground"
-                 title={moved ? `${t.hours.toFixed(2)}h acreditadas — no se te cobran` : undefined}
+                 title={moved ? `${formatHours(t.hours)} acreditadas — no se te cobran` : undefined}
                 >
                  {moved ? (
                   <>
-                   <del className="line-through text-muted-foreground">{t.hours.toFixed(2)}h</del>
-                   <span className="sr-only">{` ${t.hours.toFixed(2)}h acreditadas — no se te cobran`}</span>
+                   <del className="line-through text-muted-foreground">{formatHours(t.hours)}</del>
+                   <span className="sr-only">{` ${formatHours(t.hours)} acreditadas — no se te cobran`}</span>
                   </>
                  ) : (
-                  `${t.hours.toFixed(2)}h`
+                  `${formatHours(t.hours)}`
                  )}
                 </td>
                 {/* #62 — Tres estados, los MISMOS que las cards de arriba: si la card dice

@@ -41,7 +41,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { useOrg } from '@/providers/org-provider';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, formatHours } from '@/lib/utils';
 import { monthKeyOf, monthLabelEs, rowDateShort, dayKeyOf } from '@/lib/hours-month';
 // #72 A4.1 — El MISMO componente que usa el portal. Se comparte el componente, no los numeros:
 // cada pantalla trae los suyos y miden cosas distintas a proposito.
@@ -315,7 +315,7 @@ function StaffBucketInvoices({
                 </span>
                 <span className="text-[11px] text-muted-foreground">
                   {formatPeriodLabel(inv.periodStart.slice(0, 7))}
-                  {inv.hours > 0 && ` · ${inv.hours.toFixed(2)}h`}
+                  {inv.hours > 0 && ` · ${formatHours(inv.hours)}`}
                 </span>
                 <span className="ml-auto font-mono text-sm font-semibold text-foreground">
                   {formatCurrency(inv.amount, inv.currency || currency)}
@@ -740,19 +740,19 @@ export default function ClientTiempoPage() {
         <div className={cn('grid grid-cols-2 gap-4 mb-5', hours?.billing ? 'lg:grid-cols-4' : 'lg:grid-cols-5')}>
           <div className="rounded-xl bg-primary/10 p-4">
             <p className="text-xs text-primary font-medium">Contratadas (histórico)</p>
-            <p className="text-2xl font-bold text-primary">{hours?.contractedHours ?? 0}h</p>
+            <p className="text-2xl font-bold text-primary">{formatHours(hours?.contractedHours ?? 0)}</p>
           </div>
           <div className="rounded-xl bg-muted p-4">
             <p className="text-xs text-muted-foreground font-medium">Consumidas (histórico)</p>
-            <p className="text-2xl font-bold text-foreground">{(hours?.usedHours ?? 0).toFixed(1)}h</p>
+            <p className="text-2xl font-bold text-foreground">{formatHours(hours?.usedHours ?? 0)}</p>
           </div>
           <div className={`rounded-xl p-4 ${available > 0 ? 'bg-success/10' : 'bg-destructive/10'}`}>
             <p className={`text-xs font-medium ${available > 0 ? 'text-success' : 'text-destructive'}`}>Disponibles (histórico)</p>
-            <p className={`text-2xl font-bold ${available > 0 ? 'text-success' : 'text-destructive'}`}>{available.toFixed(1)}h</p>
+            <p className={`text-2xl font-bold ${available > 0 ? 'text-success' : 'text-destructive'}`}>{formatHours(available)}</p>
           </div>
           <div className="rounded-xl bg-warning/10 p-4">
             <p className="text-xs text-warning font-medium">Prestamo (histórico)</p>
-            <p className="text-2xl font-bold text-warning">{(hours?.loanedHours ?? 0).toFixed(1)}h</p>
+            <p className="text-2xl font-bold text-warning">{formatHours(hours?.loanedHours ?? 0)}</p>
           </div>
           {/* #72 A4.3 — FALLBACK de deploy, no una card mas. Vercel puede desplegar antes que
               Railway: sin `billing` la pantalla se queda con lo que mostraba hasta hoy en vez de
@@ -877,7 +877,7 @@ export default function ClientTiempoPage() {
           <div className="mb-5">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-muted-foreground">{percentUsed}% consumido</span>
-              <span className="text-muted-foreground">{hours.usedHours.toFixed(1)} / {hours.contractedHours}h</span>
+              <span className="text-muted-foreground">{formatHours(hours.usedHours)} / {formatHours(hours.contractedHours)}</span>
             </div>
             <div className="h-3 w-full rounded-full bg-muted overflow-hidden">
               <div
@@ -1073,9 +1073,9 @@ export default function ClientTiempoPage() {
                           <p className="font-mono text-sm font-semibold">
                             {!soloInternas && (
                               <>
-                                <span className="text-success">+{mes.creditos.toFixed(2)}h</span>
+                                <span className="text-success">+{formatHours(mes.creditos)}</span>
                                 <span className="mx-1 text-muted-foreground/50">/</span>
-                                <span className="text-primary">−{mes.debitos.toFixed(2)}h</span>
+                                <span className="text-primary">−{formatHours(mes.debitos)}</span>
                               </>
                             )}
                             {mes.internas > 0 && (
@@ -1085,7 +1085,7 @@ export default function ClientTiempoPage() {
                                   className="text-muted-foreground"
                                   title="Tiempo interno (tareas no facturables): queda registrado pero no descuenta cupo ni tiene costo."
                                 >
-                                  −{mes.internas.toFixed(2)}h
+                                  −{formatHours(mes.internas)}
                                 </span>
                               </>
                             )}
@@ -1257,11 +1257,11 @@ export default function ClientTiempoPage() {
                                     )}
                                     title={
                                       esEspejo
-                                        ? `${isCredit ? '+' : '−'}${tx.hours.toFixed(2)}h — ${noComputaTitle}`
+                                        ? `${isCredit ? '+' : '−'}${formatHours(tx.hours)} — ${noComputaTitle}`
                                         : undefined
                                     }
                                   >
-                                    {isCredit ? '+' : '−'}{tx.hours.toFixed(2)}h
+                                    {isCredit ? '+' : '−'}{formatHours(tx.hours)}
                                   </td>
                                   <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground whitespace-nowrap">
                                     {tx.priceRate
@@ -1430,7 +1430,7 @@ export default function ClientTiempoPage() {
               haría que el admin vea el KPI "Consumidas" sin moverse y crea que el borrado falló. */}
           {deleteTxConfirm?.esEspejo ? (
             <p className="text-sm text-muted-foreground">
-              Esta fila espejo (<strong>-{deleteTxConfirm?.hours.toFixed(2)}h</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}) se quitará del pool re-facturable de la nota de crédito.
+              Esta fila espejo (<strong>-{formatHours(deleteTxConfirm?.hours ?? 0)}</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}) se quitará del pool re-facturable de la nota de crédito.
               {' '}<strong>Las horas del cliente no se modifican</strong>: esta fila nunca movió el cupo, solo copia el movimiento original.
             </p>
           ) : deleteTxConfirm?.type === 'INTERNAL' ? (
@@ -1442,7 +1442,7 @@ export default function ClientTiempoPage() {
                cupo dejaría al admin esperando que "Consumidas" se mueva y creyendo que el borrado
                falló. */
             <p className="text-sm text-muted-foreground">
-              Se eliminará este registro interno (<strong>-{deleteTxConfirm?.hours.toFixed(2)}h</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}).
+              Se eliminará este registro interno (<strong>-{formatHours(deleteTxConfirm?.hours ?? 0)}</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}).
               {' '}<strong>Las horas del cliente no se modifican</strong>: un movimiento interno nunca consumió cupo (es tiempo no facturable del equipo).
             </p>
           ) : (
@@ -1455,7 +1455,7 @@ export default function ClientTiempoPage() {
                   (B1.2/T7)—, así que `esCredito` sólo puede dar '+' por un PURCHASE. Se deja el
                   helper igual y no se hardcodea 'PURCHASE': si mañana vuelve a existir un tipo que
                   acredita cupo, el signo sigue saliendo de una sola fuente. */}
-              Se revertirá el efecto de esta transacción (<strong>{esCredito(deleteTxConfirm?.type ?? '') ? '+' : '-'}{deleteTxConfirm?.hours.toFixed(2)}h</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}) sobre las horas del cliente.
+              Se revertirá el efecto de esta transacción (<strong>{esCredito(deleteTxConfirm?.type ?? '') ? '+' : '-'}{formatHours(deleteTxConfirm?.hours ?? 0)}</strong> — {deleteTxConfirm?.note || deleteTxConfirm?.type}) sobre las horas del cliente.
             </p>
           )}
           <div className="space-y-2 pt-2">
@@ -1498,7 +1498,7 @@ export default function ClientTiempoPage() {
               />
               {editTxConfirm && editTxHours !== '' && !Number.isNaN(Number(editTxHours)) && Number(editTxHours) !== editTxConfirm.hours && (
                 <p className="text-[11px] text-warning">
-                  Delta: {(Number(editTxHours) - editTxConfirm.hours).toFixed(2)}h se {Number(editTxHours) > editTxConfirm.hours ? 'descontarán del' : 'devolverán al'} cupo disponible del cliente.
+                  Delta: {formatHours(Number(editTxHours) - editTxConfirm.hours)} se {Number(editTxHours) > editTxConfirm.hours ? 'descontarán del' : 'devolverán al'} cupo disponible del cliente.
                 </p>
               )}
             </div>
