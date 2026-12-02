@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatHoursFromMinutes, formatWorkedOn } from '@/lib/utils';
+import { formatHoursFromMinutes, formatWorkedOn, formatHours } from '@/lib/utils';
 import { ticketService } from '@/services/ticket.service';
 import { ReclassifyTicketDialog } from '@/components/tickets/reclassify-ticket-dialog';
 import type { TicketDetail } from '@/types/ticket.types';
@@ -250,9 +250,9 @@ export function TaskApprovalOtpModal({ taskId, open, onOpenChange, onApproved }:
  {/* Varianza informativa vs. estimación (no editable). */}
  {preview.originalEstimate > 0 && (
  <p className="text-center text-[11px] text-muted-foreground">
- Estimaste {preview.originalEstimate}h ·{' '}
- {variance > 0 && `↑ ${variance.toFixed(1)}h por encima de lo estimado`}
- {variance < 0 && `↓ ${Math.abs(variance).toFixed(1)}h por debajo de lo estimado`}
+ Estimaste {formatHours(preview.originalEstimate)} ·{' '}
+ {variance > 0 && `↑ ${formatHours(variance)} por encima de lo estimado`}
+ {variance < 0 && `↓ ${formatHours(Math.abs(variance))} por debajo de lo estimado`}
  {variance === 0 && '✓ en estimación'}
  </p>
  )}

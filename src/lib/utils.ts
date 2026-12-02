@@ -65,13 +65,21 @@ export function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-// H4 — Horas con coma decimal es-PY: 90 → "1,5 h" (toFixed daría punto).
+// Duración legible: menos de una hora en minutos ("45 min"), horas justas ("2 h") y horas con
+// minutos ("1:34 h"). Redondea al minuto. Solo presentación: lo guardado y la plata no cambian.
+// El PDF de la factura repite la regla en `fmtHours` (zentik-backend client-billing-pdf.service.ts).
 export function formatHoursFromMinutes(minutes: number): string {
-  const value = new Intl.NumberFormat('es-PY', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  }).format(minutes / 60);
-  return `${value} h`;
+  const total = Math.round(Math.abs(minutes));
+  const sign = minutes < 0 && total > 0 ? '−' : '';
+  if (total < 60) return `${sign}${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${sign}${h}${m > 0 ? `:${String(m).padStart(2, '0')}` : ''} h`;
+}
+
+// Lo mismo, para valores que vienen en horas (ledger, facturas, notas de crédito).
+export function formatHours(hours: number): string {
+  return formatHoursFromMinutes(hours * 60);
 }
 
 // H4 — Fecha de trabajo corta es-PY: '2026-07-20' → "dom 20/07". Parseo date-only

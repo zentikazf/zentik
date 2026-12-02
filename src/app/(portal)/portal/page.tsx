@@ -17,6 +17,7 @@ import {
  ShieldAlert,
 } from 'lucide-react';
 import { api } from '@/lib/api-client';
+import { formatHours } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from '@/hooks/use-toast';
 
@@ -142,9 +143,9 @@ export default function PortalDashboard() {
        <Clock className="h-4 w-4 text-primary"/>
       </div>
      </div>
-     <h3 className="text-3xl font-bold text-foreground">{data.hours ? data.hours.availableHours.toFixed(0) : 0}h</h3>
+     <h3 className="text-3xl font-bold text-foreground">{formatHours(data.hours?.availableHours ?? 0)}</h3>
      <p className="mt-1 text-xs text-muted-foreground">
-      de {data.hours?.contractedHours ?? 0}h contratadas
+      de {formatHours(data.hours?.contractedHours ?? 0)} contratadas
      </p>
     </div>
    </div>
@@ -166,7 +167,7 @@ export default function PortalDashboard() {
      <div className="flex items-start gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-4">
       <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5"/>
       <div>
-       <p className="text-sm font-semibold text-destructive">Quedan pocas horas ({available.toFixed(0)}h)</p>
+       <p className="text-sm font-semibold text-destructive">Quedan pocas horas ({formatHours(available)})</p>
        <p className="text-xs text-destructive/80 mt-0.5">Has utilizado el {pct}% de tus horas contratadas. Te recomendamos coordinar con tu equipo la adquisicion de horas adicionales.</p>
       </div>
      </div>
@@ -176,7 +177,7 @@ export default function PortalDashboard() {
       <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5"/>
       <div>
        <p className="text-sm font-semibold text-warning">Consumo elevado de horas ({pct}%)</p>
-       <p className="text-xs text-warning/80 mt-0.5">Llevas {data.hours.usedHours.toFixed(0)}h de {data.hours.contractedHours}h contratadas. Considera planificar el uso restante de tus horas.</p>
+       <p className="text-xs text-warning/80 mt-0.5">Llevas {formatHours(data.hours.usedHours)} de {formatHours(data.hours.contractedHours)} contratadas. Considera planificar el uso restante de tus horas.</p>
       </div>
      </div>
     );
@@ -185,7 +186,7 @@ export default function PortalDashboard() {
       <Info className="h-5 w-5 text-primary shrink-0 mt-0.5"/>
       <div>
        <p className="text-sm font-medium text-primary">Uso de horas al {pct}%</p>
-       <p className="text-xs text-muted-foreground mt-0.5">Tienes {available.toFixed(0)}h disponibles de {data.hours.contractedHours}h contratadas. Todo en orden.</p>
+       <p className="text-xs text-muted-foreground mt-0.5">Tienes {formatHours(available)} disponibles de {formatHours(data.hours.contractedHours)} contratadas. Todo en orden.</p>
       </div>
      </div>
     );

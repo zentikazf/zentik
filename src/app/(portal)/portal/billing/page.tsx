@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api-client';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, formatHours } from '@/lib/utils';
 // #62 — la MISMA etiqueta de periodo que usan las cards de /portal/hours (una sola copia).
 import { invoiceRangeLabel } from '@/lib/invoice-period';
 import { taxLabel } from '@/lib/tax';
@@ -195,7 +195,7 @@ export default function PortalBillingPage() {
               </p>
               {etiqueta && <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{etiqueta}</span>}
              </div>
-             <p className="font-mono text-[11px] text-muted-foreground">{inv.totalHours.toFixed(2)}h</p>
+             <p className="font-mono text-[11px] text-muted-foreground">{formatHours(inv.totalHours)}</p>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
            </div>

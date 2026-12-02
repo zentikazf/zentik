@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api, getToken } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatHours } from '@/lib/utils';
 import { invoiceRangeLabel, invoiceDateShort } from '@/lib/invoice-period';
 import { taxLegend, taxRatePercent } from '@/lib/tax';
 
@@ -104,7 +104,7 @@ function Section({
                 </td>
                 {hoursCol && (
                   <td className="px-4 py-2.5 text-right font-mono text-xs text-muted-foreground">
-                    {(r.hours ?? 0).toFixed(2)}h
+                    {formatHours(r.hours ?? 0)}
                   </td>
                 )}
                 <td className="px-4 py-2.5 text-right font-mono text-foreground">
@@ -244,7 +244,7 @@ export default function PortalInvoicePage() {
                 : detail.sentAt
                   ? `Enviada el ${invoiceDateShort(detail.sentAt)}`
                   : ''}
-              {detail.totalHoras > 0 && ` · ${detail.totalHoras.toFixed(2)}h facturadas`}
+              {detail.totalHoras > 0 && ` · ${formatHours(detail.totalHoras)} facturadas`}
             </p>
           </div>
           {!cancelled && (
@@ -388,7 +388,7 @@ export default function PortalInvoicePage() {
                   <span className="font-mono text-sm font-medium text-foreground">{nc.number}</span>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Emitida el {invoiceDateShort(nc.issuedAt)}
-                    {nc.totalHours !== 0 && ` · ${nc.totalHours.toFixed(2)}h`}
+                    {nc.totalHours !== 0 && ` · ${formatHours(nc.totalHours)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

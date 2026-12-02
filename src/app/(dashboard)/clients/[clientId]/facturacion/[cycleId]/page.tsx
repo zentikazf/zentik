@@ -11,7 +11,7 @@ import { api, getToken } from '@/lib/api-client';
 import { useOrg } from '@/providers/org-provider';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency, formatDate, formatWorkedOn } from '@/lib/utils';
+import { formatCurrency, formatDate, formatWorkedOn, formatHours } from '@/lib/utils';
 import { invoiceRangeLabel } from '@/lib/invoice-period';
 import {
   CYCLE_STATUS_CONFIG,
@@ -74,7 +74,7 @@ function LinesTable({ txs, currency }: { txs: CycleTransactionLine[]; currency: 
                   </span>
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono whitespace-nowrap text-foreground">
-                  {tx.hours.toFixed(2)}h
+                  {formatHours(tx.hours)}
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono font-semibold whitespace-nowrap text-foreground">
                   {tx.priceAmount ? formatCurrency(tx.priceAmount, tx.priceCurrency ?? currency) : '—'}
@@ -267,7 +267,7 @@ export default function CycleDetailPage() {
           <div className="flex items-center gap-6">
             <div className="text-right">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Horas</p>
-              <p className="font-mono text-lg font-semibold text-foreground">{cycle.totalHours.toFixed(2)}h</p>
+              <p className="font-mono text-lg font-semibold text-foreground">{formatHours(cycle.totalHours)}</p>
             </div>
             <div className="text-right">
               {/* #63 — El IVA ESTAMPADO en esta factura (no el que el cliente tenga hoy: acá se lee
@@ -350,7 +350,7 @@ export default function CycleDetailPage() {
             {creditNotes.map((nc) => (
               <li key={nc.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs">
-                  {nc.number} · {formatCurrency(nc.totalAmount, cycle.currency)} · {nc.totalHours.toFixed(2)}h
+                  {nc.number} · {formatCurrency(nc.totalAmount, cycle.currency)} · {formatHours(nc.totalHours)}
                 </span>
                 <Button
                   variant="ghost"
@@ -434,7 +434,7 @@ export default function CycleDetailPage() {
                 <div className="flex items-center justify-between gap-3 bg-muted/30 px-4 py-2">
                   <span className="text-sm font-semibold text-foreground">{g.label}</span>
                   <div className="flex items-center gap-4 text-sm">
-                    <span className="text-xs text-muted-foreground">{g.horas.toFixed(2)}h</span>
+                    <span className="text-xs text-muted-foreground">{formatHours(g.horas)}</span>
                     <span className="font-mono font-semibold text-foreground">
                       {formatCurrency(g.subtotal, cycle.currency)}
                     </span>

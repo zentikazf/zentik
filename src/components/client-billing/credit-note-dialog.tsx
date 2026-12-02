@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { api, ApiError, getToken } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatHours } from '@/lib/utils';
 import type { CycleTransactionLine } from '@/components/client-billing/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -255,7 +255,7 @@ export function CreditNoteDialog({
                       >
                         <span className="truncate text-sm text-foreground">{concepto}</span>
                         <span className="flex shrink-0 items-center gap-3 font-mono text-xs text-muted-foreground">
-                          <span>{l.hours.toFixed(2)}h</span>
+                          <span>{formatHours(l.hours)}</span>
                           <span className="text-foreground">
                             {l.priceAmount ? formatCurrency(l.priceAmount, l.priceCurrency ?? currency) : '—'}
                           </span>
@@ -325,7 +325,7 @@ export function CreditNoteDialog({
                 </div>
               )}
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="font-mono text-xs text-muted-foreground">{preview.totalHours.toFixed(2)}h</span>
+                <span className="font-mono text-xs text-muted-foreground">{formatHours(preview.totalHours)}</span>
                 <span className="font-mono text-lg font-semibold text-info">
                   {formatCurrency(preview.totalAmount, preview.currency)}
                 </span>

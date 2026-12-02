@@ -15,7 +15,7 @@ import { api, ApiError } from '@/lib/api-client';
 import { useOrg } from '@/providers/org-provider';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/hooks/use-toast';
-import { formatCurrency, formatDate, formatWorkedOn } from '@/lib/utils';
+import { formatCurrency, formatDate, formatWorkedOn, formatHours } from '@/lib/utils';
 import { CyclePreview, MonthSummary, formatPeriodLabel, formatUsd } from '@/components/client-billing/types';
 
 type Mode = 'MES' | 'ACUMULADO';
@@ -414,7 +414,7 @@ export default function GenerarFacturaPage() {
                         <div className="flex items-center justify-between border-b border-border px-4 py-3">
                           <h3 className="text-sm font-semibold text-foreground">{g.label}</h3>
                           <div className="flex items-center gap-4 text-sm">
-                            <span className="text-xs text-muted-foreground">{g.horasMes.toFixed(2)}h</span>
+                            <span className="text-xs text-muted-foreground">{formatHours(g.horasMes)}</span>
                             <span className="font-mono font-semibold text-foreground">
                               {formatCurrency(g.subtotalMes, preview.currency)}
                             </span>
@@ -438,7 +438,7 @@ export default function GenerarFacturaPage() {
                               </div>
                               <div className="flex shrink-0 items-center gap-4">
                                 <span className="font-mono text-xs text-muted-foreground">
-                                  {r.hours.toFixed(2)}h
+                                  {formatHours(r.hours)}
                                 </span>
                                 <span className="w-24 text-right font-mono text-sm font-semibold text-foreground">
                                   {formatCurrency(r.priceAmount, r.priceCurrency ?? preview.currency)}
