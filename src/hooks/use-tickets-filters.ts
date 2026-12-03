@@ -31,7 +31,14 @@ export type {
 
 // ─── Constantes ───────────────────────────────────────────────────────────
 
-const COOKIE_KEY = 'zentikk.last_tickets_query';
+/** Cookie de la bandeja de hoy. */
+export const TICKETS_COOKIE_KEY = 'zentikk.last_tickets_query';
+/**
+ * Cookie de la bandeja nueva de Soporte (#80 B1). Va aparte porque guarda filtros que la bandeja de hoy no muestra
+ * (`ACTIVE`, `assignment`, `assigneeId` de los contadores): si las dos compartieran la cookie, apagar el
+ * interruptor (R7.3) dejaría a la vieja con filtros invisibles. Solo la primera vez lee la de hoy (R1.3).
+ */
+export const INBOX_COOKIE_KEY = 'zentikk.last_tickets_query_v2';
 const COOKIE_MAX_BYTES = 4096;
 const COOKIE_PATH = '/tickets';
 const COOKIE_DAYS = 30;
@@ -57,7 +64,7 @@ const PRESERVED_PARAMS = ['ticket', 'panel'] as const;
  * - Cookie path=/tickets para no contaminar el resto de la app.
  * - Valores invalidos en URL/cookie se filtran a default sin romper.
  */
-export function useTicketsFilters() {
+export function useTicketsFilters({ cookieKey = TICKETS_COOKIE_KEY }: { cookieKey?: string } = {}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -106,10 +113,10 @@ export function useTicketsFilters() {
       // El cookie restaura filtros, no estado UI (panel/ticket).
       const filtersOnly = serializeFilters(next).toString();
       if (filtersOnly.length <= COOKIE_MAX_BYTES) {
-        setCookie(COOKIE_KEY, filtersOnly, COOKIE_DAYS, { path: COOKIE_PATH });
+        setCookie(cookieKey, filtersOnly, COOKIE_DAYS, { path: COOKIE_PATH });
       }
     },
-    [filters, pathname, router, searchParams],
+    [filters, pathname, router, searchParams, cookieKey],
   );
 
   /**
@@ -124,8 +131,8 @@ export function useTicketsFilters() {
     }
     const qs = params.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
-    setCookie(COOKIE_KEY, '', COOKIE_DAYS, { path: COOKIE_PATH });
-  }, [pathname, router, searchParams]);
+    setCookie(cookieKey, '', COOKIE_DAYS, { path: COOKIE_PATH });
+  }, [pathname, router, searchParams, cookieKey]);
 
   // Effect: en la primera carga, si la URL viene vacia y existe cookie,
   // restaurar el ultimo query string guardado.
@@ -135,7 +142,9 @@ export function useTicketsFilters() {
 
     if (searchParams.toString() !== '') return;
 
-    const saved = getCookie(COOKIE_KEY);
+    // La propia; si no existe todavía (bandeja nueva por primera vez), la de la bandeja de hoy (R1.3).
+    const own = getCookie(cookieKey);
+    const saved = own === null && cookieKey !== TICKETS_COOKIE_KEY ? getCookie(TICKETS_COOKIE_KEY) : own;
     if (!saved || saved.length > COOKIE_MAX_BYTES) return;
 
     try {

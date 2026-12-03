@@ -10,7 +10,13 @@ import { toast } from '@/hooks/use-toast';
 import { ticketService } from '@/services/ticket.service';
 import { useBadgeStore } from '@/stores/use-badge-store';
 import { useTicketsSocket } from '@/hooks/use-tickets-socket';
-import { useTicketsFilters, buildBackendQuery, emptyFilters, type StatusTab } from '@/hooks/use-tickets-filters';
+import {
+  useTicketsFilters,
+  buildBackendQuery,
+  emptyFilters,
+  INBOX_COOKIE_KEY,
+  type StatusTab,
+} from '@/hooks/use-tickets-filters';
 import {
   counterFilterPatch,
   countersFiltered,
@@ -58,7 +64,8 @@ export function SoporteInbox() {
   const { orgId } = useOrg();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { filters, filtersKey, applyFilters } = useTicketsFilters();
+  // Cookie propia: la bandeja de hoy no hereda los filtros de los contadores si se apaga el interruptor (B1).
+  const { filters, filtersKey, applyFilters } = useTicketsFilters({ cookieKey: INBOX_COOKIE_KEY });
   const activeTab = filters.status;
 
   const [tickets, setTickets] = useState<TicketListItem[]>([]);

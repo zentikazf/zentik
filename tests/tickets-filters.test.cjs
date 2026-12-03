@@ -120,3 +120,75 @@ test("Limpiar filtros deja la pestaña activa y nada más (D15)", () => {
   assert.deepEqual(buildBackendQuery(cleared), { status: "RESOLVED" });
   assert.deepEqual(parse(serializeFilters(cleared).toString()), cleared);
 });
+
+// ─── Cookie de cada bandeja (#80 B1, R7.3) ─────────────────────────────────
+// El hook se carga con React, next/navigation y las cookies falsos: los efectos corren al llamarlo.
+const LEGACY_KEY = "zentikk.last_tickets_query";
+function mountHook(jar, query, options) {
+  const replaced = [];
+  const react = {
+    useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
+    useRef: (value) => ({ current: value }),
+    useEffect: (fn) => fn(),
+  };
+  const navigation = {
+    useSearchParams: () => new URLSearchParams(query),
+    useRouter: () => ({ replace: (url) => replaced.push(url) }),
+    usePathname: () => "/tickets",
+  };
+  const cookies = {
+    getCookie: (name) => (name in jar ? jar[name] : null),
+    setCookie: (name, value) => {
+      jar[name] = value;
+    },
+  };
+  const hookModule = loader({ react, "next/navigation": navigation, "@/lib/cookies": cookies })(
+    "src/hooks/use-tickets-filters.ts",
+  );
+  return { hook: hookModule.useTicketsFilters(options), replaced, hookModule };
+}
+
+test("B1: la bandeja nueva guarda en su cookie; la vieja no hereda ACTIVE, assignment ni assigneeId (R7.3)", () => {
+  const { counterFilterPatch } = loader()("src/lib/tickets-inbox.ts");
+  const jar = { [LEGACY_KEY]: "status=RESOLVED" };
+  const { hookModule } = mountHook(jar, "", undefined);
+  const inboxKey = hookModule.INBOX_COOKIE_KEY;
+  assert.notEqual(inboxKey, LEGACY_KEY);
+
+  // Bandeja nueva: clic en "Sin asignar" y después en un asesor.
+  let current = mountHook(jar, "status=RESOLVED", { cookieKey: inboxKey });
+  current.hook.applyFilters(counterFilterPatch(current.hook.filters, { kind: "unassigned" }));
+  assert.equal(jar[inboxKey], "status=ACTIVE&assignment=UNASSIGNED");
+  current = mountHook(jar, jar[inboxKey], { cookieKey: inboxKey });
+  current.hook.applyFilters(counterFilterPatch(current.hook.filters, { kind: "assignee", id: "u1" }));
+  assert.equal(jar[inboxKey], "status=ACTIVE&assigneeId=u1");
+  // La cookie de la bandeja vieja no cambió.
+  assert.equal(jar[LEGACY_KEY], "status=RESOLVED");
+
+  // Interruptor apagado: la bandeja vieja restaura lo suyo, sin ACTIVE ni asignación.
+  const legacy = mountHook(jar, "", undefined);
+  assert.deepEqual(legacy.replaced, ["/tickets?status=RESOLVED"]);
+});
+
+test("B1: la bandeja nueva lee la cookie vieja solo si la suya no existe (R1.3)", () => {
+  const { INBOX_COOKIE_KEY } = mountHook({}, "", undefined).hookModule;
+  const jar = { [LEGACY_KEY]: "status=IN_PROGRESS&clientId=c9" };
+  assert.deepEqual(mountHook(jar, "", { cookieKey: INBOX_COOKIE_KEY }).replaced, [
+    "/tickets?status=IN_PROGRESS&clientId=c9",
+  ]);
+  jar[INBOX_COOKIE_KEY] = "status=CLOSED";
+  assert.deepEqual(mountHook(jar, "", { cookieKey: INBOX_COOKIE_KEY }).replaced, ["/tickets?status=CLOSED"]);
+  // Si la suya existe vacía (filtros limpios en Nuevo), no vuelve a la vieja.
+  jar[INBOX_COOKIE_KEY] = "";
+  assert.deepEqual(mountHook(jar, "", { cookieKey: INBOX_COOKIE_KEY }).replaced, []);
+});
+
+test("B1: como antes, la bandeja vieja usa su cookie de siempre", () => {
+  const jar = {};
+  const legacy = mountHook(jar, "status=OPEN", undefined);
+  legacy.hook.applyFilters({ status: "CLOSED" });
+  assert.deepEqual(jar, { [LEGACY_KEY]: "status=CLOSED" });
+  legacy.hook.resetFilters();
+  assert.deepEqual(jar, { [LEGACY_KEY]: "" });
+});
