@@ -30,6 +30,11 @@ const roleColorMap: Record<string, string> = {
 
 const defaultBadgeColor = 'bg-muted text-foreground';
 
+// #82: el email ya tenia cuenta. Conserva su clave y el backend le avisa por mail. Mismo texto que
+// settings/members/page.tsx.
+const EXISTING_ACCOUNT_NOTICE =
+ 'Ya tenía cuenta: entra con su email y su contraseña de siempre. Le avisamos por mail.';
+
 function CreateMemberDialog({
  open,
  onClose,
@@ -47,7 +52,8 @@ function CreateMemberDialog({
  const [email, setEmail] = useState('');
  const [roleId, setRoleId] = useState('');
  const [saving, setSaving] = useState(false);
- const [result, setResult] = useState<{ temporaryPassword?: string; member?: any } | null>(null);
+ // `isNewUser: false` (#82): el email ya tenia cuenta; solo se le sumo la membresia, sin clave temporal.
+ const [result, setResult] = useState<{ temporaryPassword?: string; isNewUser?: boolean; member?: any } | null>(null);
  const [showPassword, setShowPassword] = useState(false);
 
  const assignableRoles = roles.filter((r) => r.name !== 'Owner');
@@ -60,7 +66,11 @@ function CreateMemberDialog({
  try {
  const res = await api.post(`/organizations/${orgId}/members`, { name, email, roleId });
  setResult(res.data);
+ if (res.data?.isNewUser === false) {
+ toast.success('Miembro agregado', EXISTING_ACCOUNT_NOTICE);
+ } else {
  toast.success('Miembro creado', `${name} ha sido agregado al equipo`);
+ }
  onCreated();
  } catch (err) {
  const message = err instanceof ApiError ? err.message : 'Error al crear miembro';
@@ -93,7 +103,7 @@ function CreateMemberDialog({
  <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-2xl">
  <div className="mb-5 flex items-center justify-between">
  <h2 className="text-lg font-semibold text-foreground">
- {result ? 'Miembro Creado' : 'Agregar Miembro'}
+ {result ? (result.isNewUser === false ? 'Miembro agregado' : 'Miembro Creado') : 'Agregar Miembro'}
  </h2>
  <button onClick={handleClose} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted">
  <X className="h-4 w-4"/>
@@ -103,12 +113,20 @@ function CreateMemberDialog({
  {result ? (
  <div className="space-y-4">
  <div className="rounded-xl bg-success/10 p-4">
+ {result.isNewUser === false ? (
+ <p className="text-sm font-medium text-success">
+ {EXISTING_ACCOUNT_NOTICE}
+ </p>
+ ) : (
+ <>
  <p className="text-sm font-medium text-success">
  Usuario creado exitosamente
  </p>
  <p className="mt-1 text-xs text-success">
  El usuario deberá cambiar su contraseña en el primer inicio de sesión
  </p>
+ </>
+ )}
  </div>
 
  {result.temporaryPassword && (

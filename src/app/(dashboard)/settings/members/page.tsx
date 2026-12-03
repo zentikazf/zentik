@@ -21,6 +21,10 @@ import type { MemberCard, MembersFilter } from '@/types/members-view';
 
 const ALLOWED_ROLES = ['Owner', 'Project Manager'];
 
+// #82 S5: el email ya tenia cuenta. Conserva su clave y el backend le avisa por mail.
+const EXISTING_ACCOUNT_NOTICE =
+ 'Ya tenía cuenta: entra con su email y su contraseña de siempre. Le avisamos por mail.';
+
 // ─────────────────────────────────────────────────────────────────────
 // Modal "Agregar miembro" — CONSERVADO TAL CUAL del codigo anterior.
 // Spec del harness (Feature #7) explicita: NO se rediseña este modal.
@@ -45,6 +49,9 @@ function CreateMemberDialog({
  const [result, setResult] = useState<{
 		 temporaryPassword?: string;
 		 activationMode?: 'email-sent' | 'temp-password';
+		 // #82: false cuando el email ya tenia cuenta. Solo se le suma la membresia: no hay clave
+		 // temporal ni activacion, y el backend le manda el aviso "Te sumaron a <org>".
+		 isNewUser?: boolean;
 		 member?: any;
 	 } | null>(null);
  const [showPassword, setShowPassword] = useState(false);
@@ -59,7 +66,9 @@ function CreateMemberDialog({
  try {
  const res = await api.post(`/organizations/${orgId}/members`, { name, email, roleId });
  setResult(res.data);
- if (res.data?.activationMode === 'email-sent') {
+ if (res.data?.isNewUser === false) {
+		 toast.success('Miembro agregado', EXISTING_ACCOUNT_NOTICE);
+ } else if (res.data?.activationMode === 'email-sent') {
 		 toast.success('Invitación enviada', `${name} va a recibir un email para activar su cuenta`);
  } else {
 		 toast.success('Miembro creado', `${name} fue agregado. Compartile la contraseña temporal.`);
@@ -97,9 +106,11 @@ function CreateMemberDialog({
  <div className="mb-5 flex items-center justify-between">
  <h2 className="text-lg font-semibold text-foreground">
  {result
-		 ? result.activationMode === 'email-sent'
-			 ? '¡Invitación enviada!'
-			 : 'Miembro creado'
+		 ? result.isNewUser === false
+			 ? 'Miembro agregado'
+			 : result.activationMode === 'email-sent'
+				 ? '¡Invitación enviada!'
+				 : 'Miembro creado'
 		 : 'Agregar Miembro'}
  </h2>
  <button onClick={handleClose} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted">
@@ -109,7 +120,13 @@ function CreateMemberDialog({
 
  {result ? (
  <div className="space-y-4">
-		 {result.activationMode === 'email-sent' ? (
+		 {result.isNewUser === false ? (
+			 <div className="rounded-xl bg-success/10 border border-success/30 p-4">
+				 <p className="text-sm font-semibold text-success">
+					 {EXISTING_ACCOUNT_NOTICE}
+				 </p>
+			 </div>
+		 ) : result.activationMode === 'email-sent' ? (
 			 <>
 				 <div className="rounded-xl bg-success/10 border border-success/30 p-4">
 					 <p className="text-sm font-semibold text-success">
