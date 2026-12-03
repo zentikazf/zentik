@@ -11,15 +11,23 @@ import { ticketService } from '@/services/ticket.service';
 import { useBadgeStore } from '@/stores/use-badge-store';
 import { useTicketsSocket } from '@/hooks/use-tickets-socket';
 import { useTicketsFilters, buildBackendQuery, emptyFilters, type StatusTab } from '@/hooks/use-tickets-filters';
-import { createDebouncer, hasListFilters } from '@/lib/tickets-inbox';
+import {
+  counterFilterPatch,
+  countersFiltered,
+  countersQuery,
+  createDebouncer,
+  hasListFilters,
+  type CounterKey,
+} from '@/lib/tickets-inbox';
 import { TicketsFacetsPanel, countActiveFacets } from '@/components/tickets/tickets-facets-panel';
 import { TicketSidePanel } from '@/components/tickets/ticket-side-panel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { TicketListItem, TicketStats } from '@/types/ticket.types';
+import type { TicketCounters, TicketListItem, TicketStats } from '@/types/ticket.types';
 import { InboxHeader } from './inbox-header';
 import { InboxEmpty, InboxFooter, InboxSearch, InboxTabs, NewTicketsButton } from './inbox-parts';
 import { TicketRow, TicketRowSkeleton } from './ticket-row';
 import { SOFT } from './soporte-atoms';
+import { InboxCounters } from './inbox-counters';
 
 const DEFAULT_PAGE_SIZE = 15;
 const POLL_INTERVAL_MS = 60000;
@@ -47,6 +55,9 @@ export function SoporteInbox() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [hasNewTickets, setHasNewTickets] = useState(false);
+  // Contadores (R4): `null` mientras cargan; `hidden` si el pedido falla o da 403 (R4.11).
+  const [counters, setCounters] = useState<TicketCounters | null>(null);
+  const [countersHidden, setCountersHidden] = useState(false);
   // Reloj de la bandeja: el chip de SLA y la hora de la fila se recalculan cada minuto.
   const [now, setNow] = useState(() => new Date());
 
@@ -96,11 +107,18 @@ export function SoporteInbox() {
     [filters, effectiveSort, pageSize],
   );
 
+  // Si los filtros cambian rápido, una respuesta vieja no pisa a la nueva: la lista y los contadores tienen que
+  // coincidir (R4.7).
+  const listSeq = useRef(0);
+  const countersSeq = useRef(0);
+
   const loadTickets = useCallback(
     async (targetPage = 1) => {
       if (!orgId) return;
+      const seq = ++listSeq.current;
       try {
         const res = await ticketService.list(orgId, { ...backendQuery, page: targetPage });
+        if (seq !== listSeq.current) return;
         setTickets(res.data.data);
         setTotal(res.data.meta.total);
         setTotalPages(res.data.meta.totalPages);
@@ -115,7 +133,7 @@ export function SoporteInbox() {
           toast.error('Error', err instanceof ApiError ? err.message : 'Error al cargar tickets');
         }
       } finally {
-        setLoading(false);
+        if (seq === listSeq.current) setLoading(false);
       }
     },
     [orgId, backendQuery],
@@ -131,6 +149,22 @@ export function SoporteInbox() {
     }
   }, [orgId]);
 
+  // Un solo pedido trae los cinco contadores (R4.10), con los filtros de la lista salvo estado y orden (R4.4).
+  const countersParams = useMemo(() => countersQuery(filters), [filters]);
+  const countersKey = JSON.stringify(countersParams);
+  const loadCounters = useCallback(async () => {
+    if (!orgId || countersHidden) return;
+    const seq = ++countersSeq.current;
+    try {
+      const res = await ticketService.counters(orgId, countersParams);
+      if (seq === countersSeq.current) setCounters(res.data);
+    } catch {
+      // Falla o 403 (portal, rol Cliente): la bandeja sigue sin el bloque (R4.11).
+      if (seq === countersSeq.current) setCountersHidden(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId, countersKey, countersHidden]);
+
   // Cualquier cambio de filtro o de cantidad por página vuelve a la página 1 (como hoy, sin `page` en la URL).
   useEffect(() => {
     if (!orgId) return;
@@ -143,6 +177,11 @@ export function SoporteInbox() {
   useEffect(() => {
     loadStats();
   }, [loadStats]);
+
+  // Los contadores ignoran estado, orden y página: cambiar de pestaña no los vuelve a pedir.
+  useEffect(() => {
+    loadCounters();
+  }, [loadCounters]);
 
   const handlePageChange = useCallback(
     (target: number) => {
@@ -157,13 +196,14 @@ export function SoporteInbox() {
   // Las funciones de recarga cambian con los filtros y la página: el debouncer llama siempre a las últimas.
   const pageRef = useRef(page);
   pageRef.current = page;
-  const liveRef = useRef({ loadTickets, loadStats });
-  liveRef.current = { loadTickets, loadStats };
+  const liveRef = useRef({ loadTickets, loadStats, loadCounters });
+  liveRef.current = { loadTickets, loadStats, loadCounters };
   const listDirtyRef = useRef(false);
   const [live] = useState(() =>
     createDebouncer(() => {
-      const { loadTickets: reloadList, loadStats: reloadStats } = liveRef.current;
+      const { loadTickets: reloadList, loadStats: reloadStats, loadCounters: reloadCounters } = liveRef.current;
       reloadStats();
+      reloadCounters();
       if (listDirtyRef.current) {
         listDirtyRef.current = false;
         reloadList(pageRef.current);
@@ -213,17 +253,19 @@ export function SoporteInbox() {
     const interval = setInterval(() => {
       loadTickets(pageRef.current);
       loadStats();
+      loadCounters();
     }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [shouldFallbackPoll, orgId, loadTickets, loadStats]);
+  }, [shouldFallbackPoll, orgId, loadTickets, loadStats, loadCounters]);
 
   // Después de una acción propia (crear, guardar, cancelar, reclasificar): la página actual, los conteos y el
   // badge "Soporte" del menú (#20).
   const afterOwnAction = useCallback(() => {
     loadTickets(pageRef.current);
     loadStats();
+    loadCounters();
     if (orgId) useBadgeStore.getState().refetch('tickets', orgId);
-  }, [loadTickets, loadStats, orgId]);
+  }, [loadTickets, loadStats, loadCounters, orgId]);
 
   // ─── Acciones de la bandeja ───────────────────────────────────────────────
   const handleTabChange = (tab: StatusTab) => applyFilters({ status: tab, sortBy: null, sortOrder: null });
@@ -232,6 +274,9 @@ export function SoporteInbox() {
     if (value === 'overshoot_desc') applyFilters({ sortBy: 'overshoot', sortOrder: 'desc' });
     else applyFilters({ sortBy: 'resolvedAt', sortOrder: 'desc' });
   };
+
+  // Clic en un contador: vista "Abiertos" con su filtro; el segundo clic lo quita (R4.6).
+  const handleCounter = (key: CounterKey) => applyFilters(counterFilterPatch(filters, key));
 
   // "Limpiar filtros" deja la pestaña activa (D15).
   const clearFilters = () => applyFilters(emptyFilters(activeTab));
@@ -296,6 +341,14 @@ export function SoporteInbox() {
             onCreated={afterOwnAction}
           />
           <InboxTabs active={activeTab} stats={stats} onChange={handleTabChange} />
+          {!countersHidden && (
+            <InboxCounters
+              counters={counters}
+              filters={filters}
+              filtered={countersFiltered(filters)}
+              onSelect={handleCounter}
+            />
+          )}
           <div className="flex items-center gap-2">
             <InboxSearch value={filters.search} onChange={(search) => applyFilters({ search })} />
             {activeTab === 'RESOLVED' && (
