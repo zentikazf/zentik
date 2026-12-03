@@ -69,11 +69,19 @@ export interface TicketsFacetsPanelProps {
   onClear: () => void;
   /** Numero de facets activos (badge en el trigger). */
   activeCount: number;
+  /** Texto del botón. La bandeja nueva lo llama "Filtros" (#80 R2.4); la de hoy, "Mas filtros". */
+  triggerLabel?: string;
 }
 
 // ─── Componente ──────────────────────────────────────────────────────────
 
-export function TicketsFacetsPanel({ filters, onApply, onClear, activeCount }: TicketsFacetsPanelProps) {
+export function TicketsFacetsPanel({
+  filters,
+  onApply,
+  onClear,
+  activeCount,
+  triggerLabel = 'Mas filtros',
+}: TicketsFacetsPanelProps) {
   const { orgId } = useOrg();
   const [open, setOpen] = useState(false);
 
@@ -176,7 +184,7 @@ export function TicketsFacetsPanel({ filters, onApply, onClear, activeCount }: T
           className={cn('gap-1 h-9 shrink-0', activeCount > 0 && 'border-primary text-primary')}
         >
           <Filter className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Mas filtros</span>
+          <span className="hidden sm:inline">{triggerLabel}</span>
           {activeCount > 0 && (
             <span className="rounded-full bg-primary text-primary-foreground w-4 h-4 text-[10px] flex items-center justify-center">
               {activeCount}
