@@ -407,3 +407,11 @@ test("una ráfaga de eventos dentro de 300 ms es un solo pedido (R4.9)", () => {
     mock.timers.reset();
   }
 });
+
+// ─── Contadores caídos (#80 B2, R4.9, R4.11) ───────────────────────────────
+
+test("B2: solo un 403 esconde los contadores para siempre; otro error se reintenta", () => {
+  const { countersFailure } = inbox;
+  assert.equal(countersFailure(403), "forbidden");
+  for (const status of [500, 502, 503, 404, 429, 0, undefined]) assert.equal(countersFailure(status), "retry", String(status));
+});

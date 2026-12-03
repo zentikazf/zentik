@@ -20,6 +20,7 @@ import {
 import {
   counterFilterPatch,
   countersFiltered,
+  countersFailure,
   countersQuery,
   createDebouncer,
   hasListFilters,
@@ -37,6 +38,8 @@ import { TicketPane } from './ticket-pane';
 
 const DEFAULT_PAGE_SIZE = 15;
 const POLL_INTERVAL_MS = 60000;
+/** Reintento de los contadores después de un error que no es 403 (B2). */
+const COUNTERS_RETRY_MS = 30000;
 /** Una ráfaga de eventos en vivo es un solo pedido (R4.9, O1). */
 const LIVE_WAIT_MS = 300;
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -77,9 +80,10 @@ export function SoporteInbox() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [hasNewTickets, setHasNewTickets] = useState(false);
-  // Contadores (R4): `null` mientras cargan; `hidden` si el pedido falla o da 403 (R4.11).
+  // Contadores (R4): `null` mientras cargan. Un 403 los esconde para siempre (R4.11); otro error, mientras falle (B2).
   const [counters, setCounters] = useState<TicketCounters | null>(null);
-  const [countersHidden, setCountersHidden] = useState(false);
+  const [countersForbidden, setCountersForbidden] = useState(false);
+  const [countersFailures, setCountersFailures] = useState(0);
   // Reloj de la bandeja: el chip de SLA y la hora de la fila se recalculan cada minuto.
   const [now, setNow] = useState(() => new Date());
 
@@ -193,17 +197,24 @@ export function SoporteInbox() {
   const countersParams = useMemo(() => countersQuery(filters), [filters]);
   const countersKey = JSON.stringify(countersParams);
   const loadCounters = useCallback(async () => {
-    if (!orgId || countersHidden) return;
+    if (!orgId || countersForbidden) return;
     const seq = ++countersSeq.current;
     try {
       const res = await ticketService.counters(orgId, countersParams);
-      if (seq === countersSeq.current) setCounters(res.data);
-    } catch {
-      // Falla o 403 (portal, rol Cliente): la bandeja sigue sin el bloque (R4.11).
-      if (seq === countersSeq.current) setCountersHidden(true);
+      if (seq !== countersSeq.current) return;
+      setCounters(res.data);
+      setCountersFailures(0);
+    } catch (err) {
+      if (seq !== countersSeq.current) return;
+      // La bandeja sigue sin el bloque (R4.11). Un 403 no cambia; otro error se vuelve a pedir (B2).
+      if (countersFailure(err instanceof ApiError ? err.statusCode : undefined) === 'forbidden') {
+        setCountersForbidden(true);
+      } else {
+        setCountersFailures((n) => n + 1);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, countersKey, countersHidden]);
+  }, [orgId, countersKey, countersForbidden]);
 
   // Cualquier cambio de filtro o de cantidad por página vuelve a la página 1 (como hoy, sin `page` en la URL).
   useEffect(() => {
@@ -222,6 +233,13 @@ export function SoporteInbox() {
   useEffect(() => {
     loadCounters();
   }, [loadCounters]);
+
+  // Mientras fallen (no 403), además de los eventos, el modo respaldo y los cambios de filtro, se reintenta solo.
+  useEffect(() => {
+    if (countersFailures === 0) return;
+    const id = setTimeout(() => loadCounters(), COUNTERS_RETRY_MS);
+    return () => clearTimeout(id);
+  }, [countersFailures, loadCounters]);
 
   const handlePageChange = useCallback(
     (target: number) => {
@@ -384,7 +402,7 @@ export function SoporteInbox() {
             onCreated={afterOwnAction}
           />
           <InboxTabs active={activeTab} stats={stats} onChange={handleTabChange} />
-          {!countersHidden && (
+          {!countersForbidden && countersFailures === 0 && (
             <InboxCounters
               counters={counters}
               filters={filters}

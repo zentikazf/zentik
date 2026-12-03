@@ -69,6 +69,15 @@ export function countersQuery(filters: TicketsFilters): Record<string, string | 
   return rest;
 }
 
+/**
+ * Qué hacer cuando falla `GET …/tickets/counters` (#80 B2). Un 403 no cambia (portal o rol Cliente, R4.11): el bloque
+ * se esconde para siempre. Cualquier otro error (caída, redeploy, red) es pasajero: se esconde mientras falle y se
+ * vuelve a pedir (R4.9).
+ */
+export function countersFailure(statusCode: number | undefined): 'forbidden' | 'retry' {
+  return statusCode === 403 ? 'forbidden' : 'retry';
+}
+
 /** ¿Hay búsqueda o algún filtro en la lista? Decide el texto del estado vacío (R2.8). */
 export function hasListFilters(f: TicketsFilters): boolean {
   return countersFiltered(f) || !!f.clientId || !!f.assigneeId || !!f.assignment;
