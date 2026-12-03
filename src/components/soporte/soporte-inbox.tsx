@@ -20,7 +20,6 @@ import {
   type CounterKey,
 } from '@/lib/tickets-inbox';
 import { TicketsFacetsPanel, countActiveFacets } from '@/components/tickets/tickets-facets-panel';
-import { TicketSidePanel } from '@/components/tickets/ticket-side-panel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { TicketCounters, TicketListItem, TicketStats } from '@/types/ticket.types';
 import { InboxHeader } from './inbox-header';
@@ -28,12 +27,28 @@ import { InboxEmpty, InboxFooter, InboxSearch, InboxTabs, NewTicketsButton } fro
 import { TicketRow, TicketRowSkeleton } from './ticket-row';
 import { SOFT } from './soporte-atoms';
 import { InboxCounters } from './inbox-counters';
+import { TicketPane } from './ticket-pane';
 
 const DEFAULT_PAGE_SIZE = 15;
 const POLL_INTERVAL_MS = 60000;
 /** Una ráfaga de eventos en vivo es un solo pedido (R4.9, O1). */
 const LIVE_WAIT_MS = 300;
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+/** Misma clave y valores que el panel de hoy: la preferencia de expandir se comparte (R3.5). */
+const PANEL_WIDTH_KEY = 'zentik:ticket-panel-width'; // 'standard' | 'expanded'
+
+/** Desde `lg` la bandeja y el ticket van lado a lado; más angosto, el ticket ocupa toda la pantalla (R2.1). */
+function useIsWide(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
 
 /**
  * Bandeja de Soporte (#80 fase 1): la experiencia del mockup v2 sobre el stack de hoy. Misma URL, mismos filtros
@@ -86,12 +101,30 @@ export function SoporteInbox() {
     (ticketId: string) => syncPanelUrl({ ticket: ticketId, panel: 'open' }),
     [syncPanelUrl],
   );
-  const closeTicket = useCallback(
-    (open: boolean) => {
-      if (!open) syncPanelUrl({ ticket: null, panel: null });
-    },
-    [syncPanelUrl],
-  );
+  const closeTicket = useCallback(() => syncPanelUrl({ ticket: null, panel: null }), [syncPanelUrl]);
+
+  // Expandido: recordado en localStorage como hoy. En el celular no aplica: el ticket ya ocupa toda la pantalla.
+  const isWide = useIsWide();
+  const [expandedPref, setExpandedPref] = useState(false);
+  useEffect(() => {
+    try {
+      setExpandedPref(localStorage.getItem(PANEL_WIDTH_KEY) === 'expanded');
+    } catch {
+      // Sin localStorage (modo privado estricto): queda acoplado.
+    }
+  }, []);
+  const toggleExpanded = useCallback(() => {
+    setExpandedPref((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(PANEL_WIDTH_KEY, next ? 'expanded' : 'standard');
+      } catch {
+        // La preferencia no se guarda, pero el cambio se ve igual.
+      }
+      return next;
+    });
+  }, []);
+  const expanded = panelOpen && isWide && expandedPref;
 
   // ─── Pedidos ──────────────────────────────────────────────────────────────
   // En Resuelto el orden por defecto es resolvedAt desc; si el usuario eligió otro, se respeta.
@@ -328,7 +361,10 @@ export function SoporteInbox() {
     <div className="-m-4 flex h-[calc(100dvh-3.5rem)] min-h-0 sm:-m-6 md:h-dvh lg:-m-8">
       <section
         aria-label="Bandeja de soporte"
-        className="flex min-h-0 w-full min-w-0 flex-col bg-background"
+        className={cn(
+          'flex min-h-0 w-full min-w-0 flex-col bg-background lg:w-[540px] lg:shrink-0 lg:border-r lg:border-border',
+          expanded && 'lg:hidden',
+        )}
       >
         <header className="shrink-0 space-y-3 px-4 pb-3 pt-4">
           <InboxHeader
@@ -410,12 +446,20 @@ export function SoporteInbox() {
         />
       </section>
 
-      <TicketSidePanel
-        ticketId={panelOpen ? panelTicketId : null}
-        open={panelOpen}
-        onOpenChange={closeTicket}
-        onTicketUpdated={afterOwnAction}
-      />
+      {panelOpen && panelTicketId ? (
+        <TicketPane
+          key={panelTicketId}
+          ticketId={panelTicketId}
+          expanded={expanded}
+          onToggleExpanded={toggleExpanded}
+          onClose={closeTicket}
+          onTicketUpdated={afterOwnAction}
+        />
+      ) : (
+        <div className="hidden min-w-0 flex-1 items-center justify-center p-8 text-center lg:flex">
+          <p className="max-w-xs text-sm text-muted-foreground">Elegí un ticket de la bandeja para verlo acá.</p>
+        </div>
+      )}
     </div>
   );
 }
