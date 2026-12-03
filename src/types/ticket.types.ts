@@ -76,6 +76,10 @@ export interface TicketListItem {
   resolutionDeadline?: string | null;
   closeReason?: TicketCloseReason | null;
   closedAt?: string | null;
+  // Escalares que la lista y el detalle ya devuelven (`include` de Prisma). Los usa el SLA de la bandeja
+  // nueva (#80 R2.7, R3.6): la primera respuesta decide qué plazo rige.
+  firstResponseAt?: string | null;
+  resolvedAt?: string | null;
   client?: { id: string; name: string; email?: string } | null;
   project?: { id: string; name: string; slug?: string } | null;
   task?: TicketTaskRef | null;
@@ -131,6 +135,15 @@ export interface TicketStats {
   RESOLVED: number;
   CLOSED: number;
   TOTAL: number;
+}
+
+/** #80 R5.2: `GET …/tickets/counters`, los tickets abiertos (Nuevo + En curso) con los filtros de la lista. */
+export interface TicketCounters {
+  total: number;
+  unassigned: number;
+  assigned: number;
+  byClient: { clientId: string; name: string; count: number }[];
+  byAssignee: { userId: string; name: string; image: string | null; count: number }[];
 }
 
 export interface TicketsListMeta {
@@ -217,7 +230,10 @@ export interface TicketClassification {
 }
 
 export interface ListTicketsQuery {
-  status?: TicketStatus;
+  // Uno o varios estados separados por coma (`OPEN,IN_PROGRESS`, #80 R6.1).
+  status?: TicketStatus | string;
+  // #80 R6.2. Vacío da 400: no se manda cuando no hay filtro.
+  assignment?: 'UNASSIGNED' | 'ASSIGNED';
   page?: number;
   limit?: number;
   clientId?: string;

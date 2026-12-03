@@ -10,6 +10,7 @@ import type {
   TicketEvent,
   TicketsListResponse,
   TicketStats,
+  TicketCounters,
   UpdateTicketInput,
   ListTicketsQuery,
 } from '@/types/ticket.types';
@@ -33,6 +34,15 @@ export const ticketService = {
 
   stats: (orgId: string) =>
     api.get<TicketStats>(`/organizations/${orgId}/tickets/stats`),
+
+  /**
+   * Contadores de la bandeja (#80 R4, R5): abiertos, sin asignar, asignados, por cliente y por asesor, con los
+   * mismos filtros que la lista. El backend ignora estado, página y orden, y responde 403 al portal.
+   */
+  counters: (orgId: string, query: ListTicketsQuery = {}) =>
+    api.get<TicketCounters>(
+      `/organizations/${orgId}/tickets/counters${buildQs(query as Record<string, unknown>)}`,
+    ),
 
   openCount: (orgId: string) =>
     api.get<{ count: number }>(`/organizations/${orgId}/tickets/open-count`),
