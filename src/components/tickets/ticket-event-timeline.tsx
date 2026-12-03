@@ -16,7 +16,8 @@ interface TicketEventTimelineProps {
   refreshKey?: number;
 }
 
-const EVENT_ICON: Record<string, React.ElementType> = {
+// Exportados para el historial de la bandeja nueva (#80 E): un solo texto por evento.
+export const EVENT_ICON: Record<string, React.ElementType> = {
   STATUS_CHANGE: ArrowRight,
   ASSIGNED: UserPlus,
   UNASSIGNED: UserMinus,
@@ -39,19 +40,19 @@ interface ReclassifyChange {
   to: string;
 }
 
-const SOURCE_LABEL: Record<string, string> = {
+export const SOURCE_LABEL: Record<string, string> = {
   TICKET: 'Tickets',
   KANBAN: 'Kanban',
   SYSTEM: 'Sistema',
 };
 
-const SOURCE_COLOR: Record<string, string> = {
+export const SOURCE_COLOR: Record<string, string> = {
   TICKET: 'text-primary',
   KANBAN: 'text-info',
   SYSTEM: 'text-muted-foreground',
 };
 
-function describeEvent(ev: TicketEvent): string {
+export function describeEvent(ev: TicketEvent): string {
   if (ev.type === 'STATUS_CHANGE') {
     const from = ev.fromValue ? STATUS_LABEL[ev.fromValue as TicketStatus] || ev.fromValue : '—';
     const to = ev.toValue ? STATUS_LABEL[ev.toValue as TicketStatus] || ev.toValue : '—';

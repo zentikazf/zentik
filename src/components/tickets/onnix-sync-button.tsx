@@ -17,38 +17,24 @@ interface DrainResult {
 }
 
 /**
- * Boton "Sincronizar a Onnix" (feature #13).
- *
- * Dispara el drain manual del outbox hacia Onnix (POST /admin/sync/onnix/drain)
- * y muestra los contadores synced/failed en un toast.
- *
- * Visibilidad (R45, R47), molde admin-mcp-fab.tsx:
- * - Solo para roles internos: Owner, Project Manager, Developer.
- * - OCULTO si user.client != null (es un usuario portal de un cliente).
- * - OCULTO mientras se carga la sesion / sin organizacion activa.
- *
- * Ubicacion: toolbar de la vista admin de tickets (no FAB global, para no
- * competir con el FAB del asistente MCP).
+ * Quién puede sincronizar y la acción (#80 E): la usan este botón y el menú "Más acciones" de la bandeja
+ * nueva, con las mismas reglas de visibilidad.
  */
-export function OnnixSyncButton() {
+export function useOnnixSync(): { canSync: boolean; loading: boolean; handleSync: () => Promise<void> } {
   const [loading, setLoading] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const { organization } = useOrg();
 
   // No render durante el loading inicial: evita flash en redirect post-login.
-  if (authLoading || !user) return null;
-
   // Hard rule: usuarios portal (con client asignado) NO ven el boton (R47).
-  if (user.client) return null;
-
   // Sin organizacion activa todavia (puede pasar entre auth y org pick).
-  if (!organization) return null;
-
   // Whitelist explicito de roles internos (R45).
-  const role = organization.roleName;
-  if (!INTERNAL_ROLES.includes(role as (typeof INTERNAL_ROLES)[number])) {
-    return null;
-  }
+  const canSync =
+    !authLoading &&
+    !!user &&
+    !user.client &&
+    !!organization &&
+    INTERNAL_ROLES.includes(organization.roleName as (typeof INTERNAL_ROLES)[number]);
 
   const handleSync = async () => {
     if (loading) return;
@@ -76,6 +62,27 @@ export function OnnixSyncButton() {
       setLoading(false);
     }
   };
+
+  return { canSync, loading, handleSync };
+}
+
+/**
+ * Boton "Sincronizar a Onnix" (feature #13).
+ *
+ * Dispara el drain manual del outbox hacia Onnix (POST /admin/sync/onnix/drain)
+ * y muestra los contadores synced/failed en un toast.
+ *
+ * Visibilidad (R45, R47), molde admin-mcp-fab.tsx:
+ * - Solo para roles internos: Owner, Project Manager, Developer.
+ * - OCULTO si user.client != null (es un usuario portal de un cliente).
+ * - OCULTO mientras se carga la sesion / sin organizacion activa.
+ *
+ * Ubicacion: toolbar de la vista admin de tickets (no FAB global, para no
+ * competir con el FAB del asistente MCP).
+ */
+export function OnnixSyncButton() {
+  const { canSync, loading, handleSync } = useOnnixSync();
+  if (!canSync) return null;
 
   return (
     <Button
