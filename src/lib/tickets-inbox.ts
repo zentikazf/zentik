@@ -61,6 +61,16 @@ export function counterFilterPatch(current: TicketsFilters, key: CounterKey): Pa
 }
 
 /**
+ * Lo que cambia al elegir una pestaña. El orden es por pestaña (como hoy). Fuera de «Abiertos», la asignación y el
+ * asesor de los contadores se limpian (B3): en otra pestaña el contador no se marca y el filtro quedaría invisible.
+ */
+export function tabChangePatch(tab: StatusTab): Partial<TicketsFilters> {
+  const patch: Partial<TicketsFilters> = { status: tab, sortBy: null, sortOrder: null };
+  if (tab !== 'ACTIVE') Object.assign(patch, { assignment: null, assigneeId: null });
+  return patch;
+}
+
+/**
  * Parámetros de `GET …/tickets/counters` (R4.4, R4.10): los mismos filtros que la lista, sin estado ni orden.
  * El backend ignora esos y aplica "cada grupo ignora su propio filtro" (D3).
  */
@@ -84,11 +94,13 @@ export function hasListFilters(f: TicketsFilters): boolean {
 }
 
 /**
- * ¿Los contadores dicen «con filtros»? (D1) La búsqueda y las facetas sí. Cliente, asesor y asignación no:
- * son las elecciones de los mismos contadores y ya se ven marcadas.
+ * ¿Los contadores dicen «con filtros»? (D1) La búsqueda y las facetas sí. Cliente, asesor y asignación solo fuera de
+ * la vista «Abiertos»: ahí son las elecciones de los mismos contadores y se ven marcadas; en otra pestaña (por ejemplo
+ * "Ver listado" del dashboard con un cliente) no se ven en ningún lado (B3).
  */
 export function countersFiltered(f: TicketsFilters): boolean {
   return (
+    (f.status !== 'ACTIVE' && (!!f.clientId || !!f.assigneeId || !!f.assignment)) ||
     !!f.search ||
     !!f.projectId ||
     !!f.categoryConfigId ||

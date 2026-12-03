@@ -415,3 +415,29 @@ test("B2: solo un 403 esconde los contadores para siempre; otro error se reinten
   assert.equal(countersFailure(403), "forbidden");
   for (const status of [500, 502, 503, 404, 429, 0, undefined]) assert.equal(countersFailure(status), "retry", String(status));
 });
+
+// ─── Pestañas y filtros de los contadores (#80 B3, R2.4, D1) ───────────────
+
+test("B3: 'Sin asignar' y después la pestaña Nuevo no manda assignment; tampoco queda el asesor", () => {
+  const { tabChangePatch } = inbox;
+  const unassigned = apply(parse("status=RESOLVED&search=bot&clientId=c1"), { kind: "unassigned" });
+  const toNew = { ...unassigned, ...tabChangePatch("OPEN") };
+  assert.deepEqual(buildBackendQuery(toNew), { status: "OPEN", search: "bot", clientId: "c1" });
+  const byAssignee = apply(parse("status=ACTIVE"), { kind: "assignee", id: "u1" });
+  for (const tab of ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "IN_REVIEW", "all"]) {
+    const next = { ...byAssignee, ...tabChangePatch(tab) };
+    assert.equal(next.assigneeId, null, tab);
+    assert.equal(next.assignment, null, tab);
+    assert.equal(next.status, tab, tab);
+  }
+  // La pestaña "Abiertos" conserva lo elegido en los contadores; el orden siempre se limpia, como hoy.
+  assert.deepEqual(tabChangePatch("ACTIVE"), { status: "ACTIVE", sortBy: null, sortOrder: null });
+});
+
+test("B3: fuera de Abiertos, cliente, asesor y asignación cuentan como 'con filtros' (D1)", () => {
+  assert.equal(countersFiltered(parse("status=OPEN&clientId=X")), true); // "Ver listado" del dashboard
+  assert.equal(countersFiltered(parse("status=RESOLVED&assigneeId=u1")), true);
+  assert.equal(countersFiltered(parse("status=all&assignment=ASSIGNED")), true);
+  assert.equal(countersFiltered(parse("status=ACTIVE&clientId=X&assigneeId=u1")), false);
+  assert.equal(countersFiltered(parse("status=OPEN")), false);
+});

@@ -24,6 +24,7 @@ import {
   countersQuery,
   createDebouncer,
   hasListFilters,
+  tabChangePatch,
   type CounterKey,
 } from '@/lib/tickets-inbox';
 import { TicketsFacetsPanel, countActiveFacets } from '@/components/tickets/tickets-facets-panel';
@@ -326,7 +327,8 @@ export function SoporteInbox() {
   }, [loadTickets, loadStats, loadCounters, orgId]);
 
   // ─── Acciones de la bandeja ───────────────────────────────────────────────
-  const handleTabChange = (tab: StatusTab) => applyFilters({ status: tab, sortBy: null, sortOrder: null });
+  // Fuera de "Abiertos" se limpian la asignación y el asesor de los contadores (B3).
+  const handleTabChange = (tab: StatusTab) => applyFilters(tabChangePatch(tab));
 
   const handleSortChange = (value: string) => {
     if (value === 'overshoot_desc') applyFilters({ sortBy: 'overshoot', sortOrder: 'desc' });
