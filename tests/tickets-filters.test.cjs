@@ -317,6 +317,13 @@ test("bandeja vieja (interruptor apagado): el período de la URL no llega al bac
 // transpila acá con JSX y sus `@/lib/*` se cargan con el loader de siempre. React falso con estado entre renders y
 // efectos como los de React: corren de nuevo solo si cambia una dependencia, después de limpiar el anterior.
 function mountClientProjectOptions() {
+  return mountProjectsHook("src/components/tickets/tickets-facets-panel.tsx", (exports, enabled, clientId) =>
+    exports.useClientProjectOptions(enabled, clientId),
+  );
+}
+
+// El mismo arnés para cualquier hook de un .tsx que carga proyectos por cliente.
+function mountProjectsHook(relFile, callHook) {
   const pending = new Map(); // url → { resolve, reject } del pedido en vuelo
   const api = { get: (url) => new Promise((resolve, reject) => pending.set(url, { resolve, reject })) };
   const state = [];
@@ -342,10 +349,16 @@ function mountClientProjectOptions() {
       if (prev && typeof prev.cleanup === "function") prev.cleanup();
       effects[i] = { deps, cleanup: fn() };
     },
+    useMemo: (fn) => fn(),
   };
-  const stubs = { react, "@/lib/api-client": { api }, "@/providers/org-provider": { useOrg: () => ({ orgId: "o1" }) } };
+  const stubs = {
+    react,
+    "@/lib/api-client": { api },
+    "@/providers/org-provider": { useOrg: () => ({ orgId: "o1" }) },
+    "@/hooks/use-staff-members": { useStaffMembers: () => [] },
+  };
   const load = loader(stubs);
-  const file = path.resolve("src/components/tickets/tickets-facets-panel.tsx");
+  const file = path.resolve(relFile);
   const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
     fileName: file,
     compilerOptions: {
@@ -357,22 +370,26 @@ function mountClientProjectOptions() {
   });
   const mod = new Module(file, module);
   // Los componentes de UI e íconos solo se usan al renderizar JSX, que esta prueba no hace.
-  mod.require = (id) => (id in stubs ? stubs[id] : id.startsWith("@/lib/") ? load(`src/${id.slice(2)}.ts`) : {});
+  // Los `@/…` que son .ts (lib, máquina de estados) se cargan de verdad; los .tsx de UI quedan vacíos.
+  const isTs = (id) => id.startsWith("@/") && fs.existsSync(path.resolve(`src/${id.slice(2)}.ts`));
+  mod.require = (id) => (id in stubs ? stubs[id] : isTs(id) ? load(`src/${id.slice(2)}.ts`) : {});
   mod._compile(outputText, file);
   // Como React: un setState durante los efectos vuelve a renderizar hasta que el estado no cambia.
-  const render = (enabled, clientId) => {
+  const render = (...args) => {
     let result;
     for (let pass = 0; pass === 0 || dirty; pass++) {
       if (pass > 10) throw new Error("el hook no se estabiliza");
       dirty = false;
       stateCursor = 0;
       effectCursor = 0;
-      result = mod.exports.useClientProjectOptions(enabled, clientId);
+      result = callHook(mod.exports, ...args);
     }
     return result;
   };
+  // Sin cliente, el pedido es el de todos los proyectos de la org.
   const respond = async (clientId, data) => {
-    pending.get(`/organizations/o1/projects?clientId=${clientId}`).resolve({ data });
+    const url = `/organizations/o1/projects?${clientId ? `clientId=${clientId}` : "limit=100"}`;
+    pending.get(url).resolve({ data });
     await new Promise((resolve) => setImmediate(resolve));
   };
   return { render, respond };
@@ -408,4 +425,40 @@ test("como antes: elegir otro cliente carga sus proyectos; sin cliente, ninguno"
   await respond("B", { data: PROJECTS_B }); // también con la forma paginada { data }
   assert.deepEqual(render(true, "B").projects, PROJECTS_B);
   assert.deepEqual(render(true, null).projects, []);
+});
+
+// ─── Proyectos del filtro del Resumen: la misma carrera que W2 ─────────────
+function mountResumenFilterOptions() {
+  return mountProjectsHook("src/components/soporte/resumen/resumen-filters.tsx", (exports, clientId) =>
+    exports.useFilterOptions(clientId),
+  );
+}
+const OPTIONS_A = [{ value: "pA", label: "Portal A" }];
+const OPTIONS_B = [{ value: "pB", label: "Portal B" }];
+
+test("Resumen: si cambia el cliente antes de que lleguen sus proyectos, la respuesta vieja no pisa a la nueva", async () => {
+  const { render, respond } = mountResumenFilterOptions();
+  render("A");
+  render("B");
+  await respond("B", PROJECTS_B);
+  await respond("A", PROJECTS_A); // la de A llega última
+  assert.deepEqual(render("B").projects, OPTIONS_B);
+});
+
+test("Resumen: mientras el cliente nuevo no responde, no se ofrecen los proyectos del anterior", async () => {
+  const { render, respond } = mountResumenFilterOptions();
+  render("A");
+  await respond("A", PROJECTS_A);
+  assert.deepEqual(render("A").projects, OPTIONS_A);
+  assert.deepEqual(render("B").projects, []);
+});
+
+test("como antes (Resumen): sin cliente ofrece los proyectos de la org; con cliente, los suyos", async () => {
+  const { render, respond } = mountResumenFilterOptions();
+  render(null);
+  await respond(null, { data: PROJECTS_A }); // también con la forma paginada { data }
+  assert.deepEqual(render(null).projects, OPTIONS_A);
+  render("B");
+  await respond("B", PROJECTS_B);
+  assert.deepEqual(render("B").projects, OPTIONS_B);
 });

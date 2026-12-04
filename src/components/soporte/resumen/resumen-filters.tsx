@@ -67,10 +67,12 @@ const listOf = <T,>(data: T[] | { data?: T[] } | null | undefined): T[] =>
   Array.isArray(data) ? data : (data?.data ?? []);
 
 /** Clientes, proyectos (del cliente elegido) y asesores del equipo, para los selects. */
-function useFilterOptions(clientId: string | null) {
+export function useFilterOptions(clientId: string | null) {
   const { orgId } = useOrg();
   const [clients, setClients] = useState<Option[]>([]);
-  const [projects, setProjects] = useState<Option[]>([]);
+  // Proyectos con el pedido al que pertenecen: una respuesta de otro cliente (u otra org) no se ofrece.
+  const [loadedProjects, setLoadedProjects] = useState<{ key: string; options: Option[] } | null>(null);
+  const projectsKey = `${orgId}|${clientId ?? ''}`;
   // Asesores: el equipo sin los usuarios de los clientes, la misma lista que la bandeja.
   const staff = useStaffMembers();
   const advisors = useMemo(() => staff.map((m) => ({ value: m.user.id, label: m.user.name })), [staff]);
@@ -85,13 +87,27 @@ function useFilterOptions(clientId: string | null) {
 
   useEffect(() => {
     if (!orgId) return;
+    // Si cambia el cliente antes de que llegue la respuesta, la vieja no pisa a la nueva (como useClientProjectOptions).
+    let stale = false;
     api
       .get<{ id: string; name: string }[] | { data?: { id: string; name: string }[] }>(
-        `/organizations/${orgId}/projects?${clientId ? `clientId=${clientId}` : 'limit=100'}`,
+        `/organizations/${orgId}/projects?${clientId ? `clientId=${encodeURIComponent(clientId)}` : 'limit=100'}`,
       )
-      .then((res) => setProjects(listOf(res.data).map((p) => ({ value: p.id, label: p.name }))))
-      .catch(() => setProjects([]));
-  }, [orgId, clientId]);
+      .then((res) => {
+        if (!stale) setLoadedProjects({ key: projectsKey, options: listOf(res.data).map((p) => ({ value: p.id, label: p.name })) });
+      })
+      .catch(() => {
+        if (!stale) setLoadedProjects({ key: projectsKey, options: [] });
+      });
+    return () => {
+      stale = true;
+    };
+  }, [orgId, clientId, projectsKey]);
+
+  const projects = useMemo(
+    () => (loadedProjects?.key === projectsKey ? loadedProjects.options : []),
+    [loadedProjects, projectsKey],
+  );
 
   return { clients, projects, advisors };
 }
