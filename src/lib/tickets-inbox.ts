@@ -4,9 +4,19 @@
 // "Kanban: X" y la espera de los eventos en vivo. Sin React ni Next: las prueba `tests/tickets-inbox.test.cjs`.
 
 import { businessDayKey, toBusinessDateTimeInput } from '@/lib/business-time';
-import { buildBackendQuery, type StatusTab, type TicketsFilters } from '@/lib/tickets-filters';
+import { CRITICALITY_LABEL } from '@/lib/criticality';
+import { periodLabel } from '@/lib/support-period';
+import {
+  BREACHED_OUTCOMES,
+  buildBackendQuery,
+  CATEGORY_LABEL,
+  OVERSHOOT_LABEL,
+  SLA_OUTCOME_LABEL,
+  type StatusTab,
+  type TicketsFilters,
+} from '@/lib/tickets-filters';
 import { KANBAN_STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
-import type { KanbanTaskStatus, TicketStatus } from '@/types/ticket.types';
+import type { KanbanTaskStatus, TicketStats, TicketStatus } from '@/types/ticket.types';
 
 // ─── Contadores ↔ filtros (R4.4–R4.7, D1–D3) ──────────────────────────────
 
@@ -61,18 +71,18 @@ export function counterFilterPatch(current: TicketsFilters, key: CounterKey): Pa
 }
 
 /**
- * Lo que cambia al elegir una pestaña. El orden es por pestaña (como hoy). Fuera de «Abiertos», la asignación y el
- * asesor de los contadores se limpian (B3): en otra pestaña el contador no se marca y el filtro quedaría invisible.
+ * Lo que cambia al elegir una pestaña: solo el estado, y el orden, que es por pestaña (como hoy). La asignación y el
+ * asesor quedan: B3 los limpiaba porque fuera de «Abiertos» no se veían, y ahora los muestran los chips. Así la lista
+ * coincide con el número de la pestaña, que cuenta con esos filtros (S5).
  */
 export function tabChangePatch(tab: StatusTab): Partial<TicketsFilters> {
-  const patch: Partial<TicketsFilters> = { status: tab, sortBy: null, sortOrder: null };
-  if (tab !== 'ACTIVE') Object.assign(patch, { assignment: null, assigneeId: null });
-  return patch;
+  return { status: tab, sortBy: null, sortOrder: null };
 }
 
 /**
  * Parámetros de `GET …/tickets/counters` (R4.4, R4.10): los mismos filtros que la lista, sin estado ni orden.
- * El backend ignora esos y aplica "cada grupo ignora su propio filtro" (D3).
+ * El backend ignora esos y aplica "cada grupo ignora su propio filtro" (D3). Las pestañas piden `GET …/tickets/stats`
+ * con estos mismos parámetros (S5): cuentan lo filtrado, y el estado no va porque las pestañas SON el estado.
  */
 export function countersQuery(filters: TicketsFilters): Record<string, string | number | undefined> {
   const { status, sortBy, sortOrder, ...rest } = buildBackendQuery(filters);
@@ -96,7 +106,7 @@ export function hasListFilters(f: TicketsFilters): boolean {
 /**
  * ¿Los contadores dicen «con filtros»? (D1) La búsqueda y las facetas sí. Cliente, asesor y asignación solo fuera de
  * la vista «Abiertos»: ahí son las elecciones de los mismos contadores y se ven marcadas; en otra pestaña (por ejemplo
- * "Ver listado" del dashboard con un cliente) no se ven en ningún lado (B3).
+ * "Ver listado" del dashboard con un cliente) el contador no se marca y los números igual los aplican (B3).
  */
 export function countersFiltered(f: TicketsFilters): boolean {
   return (
@@ -108,9 +118,118 @@ export function countersFiltered(f: TicketsFilters): boolean {
     f.category.length > 0 ||
     f.slaOutcome.length > 0 ||
     !!f.overshootBucket ||
+    !!f.createdFrom ||
+    !!f.createdTo ||
     !!f.resolvedFrom ||
     !!f.resolvedTo
   );
+}
+
+// ─── Filtros detrás del ícono: chips e insignia (S4) ──────────────────────
+
+export interface FilterChip {
+  /** Nombre del filtro, para "Quitar filtro <nombre>". */
+  name: string;
+  label: string;
+  /** Lo que se aplica para quitarlo. */
+  remove: Partial<TicketsFilters>;
+}
+
+/** Nombres de lo elegido por id, cuando ya se cargaron. */
+export interface FilterNames {
+  client?: string;
+  project?: string;
+  assignee?: string;
+}
+
+const withName = (name: string, value: string | undefined) => (value ? `${name}: ${value}` : name);
+
+/**
+ * Un chip por filtro activo, en el orden del panel. Estado, búsqueda y orden no son chips: la pestaña, el buscador
+ * y el selector de orden ya los muestran. La insignia del ícono es la cantidad de chips.
+ */
+export function filterChips(f: TicketsFilters, names: FilterNames = {}): FilterChip[] {
+  const chips: FilterChip[] = [];
+  const period = periodLabel(f.createdFrom, f.createdTo);
+  if (period) chips.push({ name: 'Período', label: period, remove: { createdFrom: null, createdTo: null } });
+  if (f.clientId) chips.push({ name: 'Cliente', label: withName('Cliente', names.client), remove: { clientId: null } });
+  if (f.projectId) {
+    chips.push({ name: 'Proyecto', label: withName('Proyecto', names.project), remove: { projectId: null } });
+  }
+  if (f.assigneeId) {
+    chips.push({ name: 'Asesor', label: withName('Asesor', names.assignee), remove: { assigneeId: null } });
+  }
+  if (f.assignment) {
+    const label = f.assignment === 'UNASSIGNED' ? 'Sin asignar' : 'Asignados';
+    chips.push({ name: 'Asignación', label, remove: { assignment: null } });
+  }
+  if (f.criticality.length > 0) {
+    const label = `Criticidad: ${f.criticality.map((c) => CRITICALITY_LABEL[c]).join(', ')}`;
+    chips.push({ name: 'Criticidad', label, remove: { criticality: [] } });
+  }
+  if (f.category.length > 0) {
+    const label = `Tipo: ${f.category.map((c) => CATEGORY_LABEL[c]).join(', ')}`;
+    chips.push({ name: 'Tipo', label, remove: { category: [] } });
+  }
+  if (f.slaOutcome.length > 0) {
+    // Los tres vencimientos juntos son "Vencido", como el SLA del Resumen (de ahí llega el enlace "Vencidos").
+    const breached =
+      f.slaOutcome.length === BREACHED_OUTCOMES.length && BREACHED_OUTCOMES.every((s) => f.slaOutcome.includes(s));
+    const label = breached ? 'SLA: Vencido' : `SLA: ${f.slaOutcome.map((s) => SLA_OUTCOME_LABEL[s]).join(', ')}`;
+    chips.push({ name: 'SLA', label, remove: { slaOutcome: [] } });
+  }
+  if (f.overshootBucket) {
+    const label = `Overshoot: ${OVERSHOOT_LABEL[f.overshootBucket]}`;
+    chips.push({ name: 'Overshoot', label, remove: { overshootBucket: null } });
+  }
+  const resolved = periodLabel(f.resolvedFrom, f.resolvedTo);
+  if (resolved) {
+    const remove = { resolvedFrom: null, resolvedTo: null };
+    chips.push({ name: 'Fecha de resolución', label: `Resolución: ${resolved}`, remove });
+  }
+  if (f.categoryConfigId) {
+    chips.push({ name: 'Categoría interna', label: 'Categoría interna', remove: { categoryConfigId: null } });
+  }
+  return chips;
+}
+
+/** "Limpiar" de los chips y "Limpiar filtros" del panel: quita todos los chips; pestaña, búsqueda y orden quedan. */
+export function clearFilterChips(f: TicketsFilters): Partial<TicketsFilters> {
+  return Object.assign({}, ...filterChips(f).map((chip) => chip.remove));
+}
+
+// ─── Pestañas de estado (R2.3, R4.8, FC5) ─────────────────────────────────
+
+const STATUS_TABS: { value: StatusTab; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'ACTIVE', label: 'Abiertos' },
+  { value: 'OPEN', label: 'Nuevo' },
+  { value: 'IN_PROGRESS', label: 'En curso' },
+  { value: 'IN_REVIEW', label: 'En revisión' },
+  { value: 'RESOLVED', label: 'Resuelto' },
+  { value: 'CLOSED', label: 'Cancelados' },
+];
+
+/**
+ * Pestañas visibles con su conteo de `/stats` (`null` mientras carga). "Todos" (a donde llegan los enlaces del
+ * Resumen) y "Abiertos" (Nuevo + En curso) aparecen solo mientras están activas; "En revisión" (tombstone) también
+ * si todavía tiene tickets.
+ */
+export function statusTabs(
+  active: StatusTab,
+  stats: TicketStats | null,
+): { value: StatusTab; label: string; count: number | null }[] {
+  const count = (tab: StatusTab): number | null => {
+    if (!stats) return null;
+    if (tab === 'ACTIVE') return stats.OPEN + stats.IN_PROGRESS;
+    if (tab === 'all') return stats.TOTAL;
+    return stats[tab];
+  };
+  return STATUS_TABS.filter((t) => {
+    if (t.value === 'all' || t.value === 'ACTIVE') return active === t.value;
+    if (t.value === 'IN_REVIEW') return (stats?.IN_REVIEW ?? 0) > 0 || active === 'IN_REVIEW';
+    return true;
+  }).map((t) => ({ ...t, count: count(t.value) }));
 }
 
 // ─── Duraciones ───────────────────────────────────────────────────────────

@@ -60,8 +60,10 @@ import { STATUS_BADGE, STATUS_LABEL, KANBAN_STATUS_LABEL } from '@/components/ti
 import {
   useTicketsFilters,
   buildBackendQuery,
+  withoutCreatedPeriod,
   type StatusTab,
 } from '@/hooks/use-tickets-filters';
+import { SoporteSectionTabs } from '@/components/soporte/soporte-section-tabs';
 import { humanizeDelta, diffMin } from '@/lib/format/humanize-delta';
 import {
   CRITICALITY_LABEL,
@@ -222,9 +224,10 @@ export default function TicketsPage() {
     return undefined;
   }, [filters.sortBy, filters.sortOrder, activeTab]);
 
+  // Sin el período de ingreso: esta bandeja no lo muestra ni lo limpia (un enlace del Resumen lo trae en la URL).
   const backendQuery = useMemo(
     () => ({
-      ...buildBackendQuery(filters),
+      ...buildBackendQuery(withoutCreatedPeriod(filters)),
       ...(effectiveSort && { sortBy: effectiveSort.sortBy, sortOrder: effectiveSort.sortOrder }),
       limit: pageSize,
     }),
@@ -463,7 +466,7 @@ export default function TicketsPage() {
     try {
       // Construye el QS con los mismos filtros del listing (sin cursor/limit).
       const params = new URLSearchParams();
-      const q = buildBackendQuery(filters);
+      const q = buildBackendQuery(withoutCreatedPeriod(filters));
       for (const [k, v] of Object.entries(q)) {
         if (v !== undefined && v !== '') params.append(k, String(v));
       }
@@ -1018,6 +1021,9 @@ export default function TicketsPage() {
           </Dialog>
         </div>
       </div>
+
+      {/* Cupo 1 con el interruptor apagado: el camino a Resumen y Horas del equipo. El cupo 2 no lo ve. */}
+      <SoporteSectionTabs active="soporte" />
 
       {/* Tabs + search */}
       <Tabs value={activeTab} onValueChange={handleTabChange}>

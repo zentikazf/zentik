@@ -47,6 +47,9 @@ export interface TicketsFilters {
   // Facets RESOLVED
   slaOutcome: SlaOutcome[];
   overshootBucket: OvershootBucket | null;
+  // Período de ingreso (fecha de creación, días de Paraguay). Cualquier otro formato se lee como null.
+  createdFrom: string | null; // YYYY-MM-DD
+  createdTo: string | null;   // YYYY-MM-DD
   resolvedFrom: string | null; // YYYY-MM-DD
   resolvedTo: string | null;   // YYYY-MM-DD
 
@@ -71,7 +74,28 @@ const VALID_SLA_OUTCOMES: SlaOutcome[] = [
   'BREACHED_BOTH',
   'NO_SLA',
 ];
+/** Los tres vencimientos: "Vencido" en el SLA del Resumen y en el chip de la bandeja. */
+export const BREACHED_OUTCOMES: SlaOutcome[] = ['BREACHED_RESPONSE', 'BREACHED_RESOLUTION', 'BREACHED_BOTH'];
 const VALID_OVERSHOOT_BUCKETS: OvershootBucket[] = ['LT_1H', 'BETWEEN_1_4H', 'BETWEEN_4_24H', 'GT_24H'];
+
+// Textos de las facetas: los usan el diálogo "Mas filtros", el panel de la bandeja y sus chips (S4).
+export const CATEGORY_LABEL: Record<TicketCategoryType, string> = {
+  SUPPORT_REQUEST: 'Soporte',
+  NEW_DEVELOPMENT: 'Desarrollo',
+};
+export const SLA_OUTCOME_LABEL: Record<SlaOutcome, string> = {
+  COMPLIED: 'Cumplido',
+  BREACHED_RESPONSE: 'Breach Respuesta',
+  BREACHED_RESOLUTION: 'Breach Resolucion',
+  BREACHED_BOTH: 'Breach Ambos',
+  NO_SLA: 'Sin SLA',
+};
+export const OVERSHOOT_LABEL: Record<OvershootBucket, string> = {
+  LT_1H: '<1h',
+  BETWEEN_1_4H: '1-4h',
+  BETWEEN_4_24H: '4-24h',
+  GT_24H: '>24h',
+};
 const VALID_SORT_BY: SortBy[] = ['resolvedAt', 'overshoot', 'createdAt'];
 const VALID_SORT_ORDER: SortOrder[] = ['asc', 'desc'];
 
@@ -88,6 +112,13 @@ function parseEnumArray<T extends string>(value: string | null, allowed: T[]): T
     .split(',')
     .map((v) => v.trim())
     .filter((v): v is T => (allowed as string[]).includes(v));
+}
+
+/** 'YYYY-MM-DD' de un día que existe; cualquier otra cosa → null. */
+function parseDayKey(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
 }
 
 /**
@@ -114,6 +145,8 @@ export function parseFiltersFromSearchParams(sp: URLSearchParams): TicketsFilter
     category: parseEnumArray(sp.get('category'), VALID_CATEGORIES),
     slaOutcome: parseEnumArray(sp.get('slaOutcome'), VALID_SLA_OUTCOMES),
     overshootBucket: parseEnum(sp.get('overshootBucket'), VALID_OVERSHOOT_BUCKETS),
+    createdFrom: parseDayKey(sp.get('createdFrom')),
+    createdTo: parseDayKey(sp.get('createdTo')),
     resolvedFrom: sp.get('resolvedFrom'),
     resolvedTo: sp.get('resolvedTo'),
     sortBy: parseEnum(sp.get('sortBy'), VALID_SORT_BY),
@@ -145,6 +178,8 @@ export function serializeFilters(filters: Partial<TicketsFilters>): URLSearchPar
     params.set('slaOutcome', filters.slaOutcome.join(','));
   }
   if (filters.overshootBucket) params.set('overshootBucket', filters.overshootBucket);
+  if (filters.createdFrom) params.set('createdFrom', filters.createdFrom);
+  if (filters.createdTo) params.set('createdTo', filters.createdTo);
   if (filters.resolvedFrom) params.set('resolvedFrom', filters.resolvedFrom);
   if (filters.resolvedTo) params.set('resolvedTo', filters.resolvedTo);
   if (filters.sortBy) params.set('sortBy', filters.sortBy);
@@ -176,12 +211,31 @@ export function buildBackendQuery(filters: TicketsFilters): Record<string, strin
   if (filters.category.length > 0) out.category = filters.category.join(',');
   if (filters.slaOutcome.length > 0) out.slaOutcome = filters.slaOutcome.join(',');
   if (filters.overshootBucket) out.overshootBucket = filters.overshootBucket;
+  if (filters.createdFrom) out.createdFrom = filters.createdFrom;
+  if (filters.createdTo) out.createdTo = filters.createdTo;
   if (filters.resolvedFrom) out.resolvedFrom = filters.resolvedFrom;
   if (filters.resolvedTo) out.resolvedTo = filters.resolvedTo;
   if (filters.sortBy) out.sortBy = filters.sortBy;
   if (filters.sortOrder) out.sortOrder = filters.sortOrder;
 
   return out;
+}
+
+/**
+ * Los filtros sin el período de ingreso. La bandeja vieja (interruptor apagado) no lo muestra ni lo limpia: lo saca
+ * de sus pedidos para que un enlace del Resumen no la deje filtrando a escondidas.
+ */
+export function withoutCreatedPeriod(filters: TicketsFilters): TicketsFilters {
+  return { ...filters, createdFrom: null, createdTo: null };
+}
+
+/**
+ * Lo que guarda la cookie de las dos bandejas: los filtros sin el período de ingreso. "7 días" se guardaría como
+ * fechas fijas y, al volver días después, la bandeja escondería los tickets que entraron desde entonces. El período
+ * sigue en la URL mientras dure la visita.
+ */
+export function cookieQuery(filters: TicketsFilters): string {
+  return serializeFilters(withoutCreatedPeriod(filters)).toString();
 }
 
 /**

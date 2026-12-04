@@ -15,6 +15,34 @@ import type {
   ListTicketsQuery,
 } from '@/types/ticket.types';
 
+/** `GET …/tickets/summary` (S6): el Resumen del período de ingreso con los filtros de la lista. */
+export interface TicketsSummary {
+  period: { from: string; to: string }; // YYYY-MM-DD
+  totals: {
+    created: number; // "Ingresados"
+    previousCreated: number; // mismos filtros, los N días justo antes (N = días del período)
+    resolved: number; // estado RESOLVED
+    messages: number; // mensajes en los canales de estos tickets
+    withSla: number; // con plazo de respuesta o de resolución
+    breached: number; // con SLA y algún plazo vencido (lo marca el cron de SLA)
+    breachedOpen: number; // vencidos que siguen abiertos (OPEN, IN_PROGRESS, IN_REVIEW)
+    onTime: number; // withSla - breached
+    firstResponseMedianMinutes: number | null; // mediana de (primera respuesta - alta), reloj de pared
+    resolutionMedianMinutes: number | null; // mediana de (resuelto - alta) de los RESOLVED con fecha
+  };
+  byStatus: { OPEN: number; IN_PROGRESS: number; IN_REVIEW: number; RESOLVED: number; CLOSED: number };
+  byDay: { day: string; created: number; resolved: number; breached: number }[]; // cada día del período, con ceros
+  byClient: { clientId: string; name: string; count: number }[]; // todos los clientes, count desc, nombre asc
+  byAssignee: {
+    userId: string | null; // null = "Sin asignar" (solo si hay, al final)
+    name: string | null;
+    image: string | null;
+    count: number;
+    firstResponseMedianMinutes: number | null;
+    onTimePct: number | null;
+  }[];
+}
+
 function buildQs(query: Record<string, unknown>): string {
   const entries = Object.entries(query).filter(
     ([, v]) => v !== undefined && v !== null && v !== '',
@@ -32,8 +60,23 @@ export const ticketService = {
     );
   },
 
-  stats: (orgId: string) =>
-    api.get<TicketStats>(`/organizations/${orgId}/tickets/stats`),
+  /**
+   * Conteo por estado de las pestañas. Con filtros (S5) cuenta solo esos tickets; el backend ignora el estado,
+   * la página y el orden. Sin filtros es toda la org, como siempre.
+   */
+  stats: (orgId: string, query: ListTicketsQuery = {}) =>
+    api.get<TicketStats>(
+      `/organizations/${orgId}/tickets/stats${buildQs(query as Record<string, unknown>)}`,
+    ),
+
+  /**
+   * Resumen de Soporte (S6, cupo 1): totales, por día, por cliente y por asesor del período de ingreso, con los
+   * filtros de la lista. `createdFrom`/`createdTo` (YYYY-MM-DD) son obligatorios; sin `manage:projects` da 403.
+   */
+  summary: (orgId: string, query: ListTicketsQuery & { createdFrom: string; createdTo: string }) =>
+    api.get<TicketsSummary>(
+      `/organizations/${orgId}/tickets/summary${buildQs({ ...query })}`,
+    ),
 
   /**
    * Contadores de la bandeja (#80 R4, R5): abiertos, sin asignar, asignados, por cliente y por asesor, con los

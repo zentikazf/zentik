@@ -6,25 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { createDebouncer, emptyStateText, pageItems } from '@/lib/tickets-inbox';
+import { createDebouncer, emptyStateText, pageItems, statusTabs } from '@/lib/tickets-inbox';
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/components/tickets/tickets-pagination';
 import type { StatusTab } from '@/lib/tickets-filters';
 import type { TicketStats } from '@/types/ticket.types';
 
 // ─── Pestañas (R2.3, R4.8) ────────────────────────────────────────────────
 
-const TABS: { value: StatusTab; label: string }[] = [
-  { value: 'ACTIVE', label: 'Abiertos' },
-  { value: 'OPEN', label: 'Nuevo' },
-  { value: 'IN_PROGRESS', label: 'En curso' },
-  { value: 'IN_REVIEW', label: 'En revisión' },
-  { value: 'RESOLVED', label: 'Resuelto' },
-  { value: 'CLOSED', label: 'Cancelados' },
-];
-
 /**
- * Pestañas con su conteo de `/stats` (toda la org, sin filtros, como hoy). "Abiertos" (Nuevo + En curso) y
- * "En revisión" (tombstone) aparecen solo mientras están activas, o En revisión si todavía tiene tickets.
+ * Pestañas con su conteo de `/stats`, con los filtros de la lista salvo el estado (S5). Cuáles se ven lo decide
+ * `statusTabs`: "Todos" y "Abiertos" solo mientras están activas, "En revisión" también si tiene tickets.
  */
 export function InboxTabs({
   active,
@@ -35,26 +26,15 @@ export function InboxTabs({
   stats: TicketStats | null;
   onChange: (tab: StatusTab) => void;
 }) {
-  const count = (tab: StatusTab): number | null => {
-    if (!stats) return null;
-    if (tab === 'ACTIVE') return stats.OPEN + stats.IN_PROGRESS;
-    if (tab === 'all') return stats.TOTAL;
-    return stats[tab];
-  };
-  const visible = TABS.filter((t) => {
-    if (t.value === 'ACTIVE') return active === 'ACTIVE';
-    if (t.value === 'IN_REVIEW') return (stats?.IN_REVIEW ?? 0) > 0 || active === 'IN_REVIEW';
-    return true;
-  });
   return (
     <div
       role="tablist"
       aria-label="Estados"
       className="flex w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1"
     >
-      {visible.map((t) => {
+      {statusTabs(active, stats).map((t) => {
         const selected = t.value === active;
-        const n = count(t.value);
+        const n = t.count;
         return (
           <button
             key={t.value}

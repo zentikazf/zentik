@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { getCookie, setCookie } from '@/lib/cookies';
 import {
+  cookieQuery,
   parseFiltersFromSearchParams,
   serializeFilters,
   type TicketsFilters,
@@ -16,6 +17,7 @@ export {
   serializeFilters,
   buildBackendQuery,
   emptyFilters,
+  withoutCreatedPeriod,
   ACTIVE_STATUSES,
 } from '@/lib/tickets-filters';
 export type {
@@ -110,8 +112,8 @@ export function useTicketsFilters({ cookieKey = TICKETS_COOKIE_KEY }: { cookieKe
       router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
 
       // Persist cookie solo con los filtros (sin params preservados).
-      // El cookie restaura filtros, no estado UI (panel/ticket).
-      const filtersOnly = serializeFilters(next).toString();
+      // El cookie restaura filtros, no estado UI (panel/ticket), ni el período de ingreso (`cookieQuery`).
+      const filtersOnly = cookieQuery(next);
       if (filtersOnly.length <= COOKIE_MAX_BYTES) {
         setCookie(cookieKey, filtersOnly, COOKIE_DAYS, { path: COOKIE_PATH });
       }
