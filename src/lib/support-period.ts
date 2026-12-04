@@ -63,19 +63,28 @@ export function formatDayKey(dayKey: string): string {
   return `${day}.${month}.${year}`;
 }
 
+/** ¿Es 'YYYY-MM-DD' de un día que existe? La misma regla que `parseDayKey` de `tickets-filters.ts`. */
+function isDayKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 /**
  * Texto del período: 'Noviembre 2026' si es un mes entero, '16.11.2026' si es un día, '01.11.2026 – 15.11.2026',
- * 'Desde …' / 'Hasta …' con un solo borde y null sin período.
+ * 'Desde …' / 'Hasta …' con un solo borde y null sin período. Un borde que no es un día real (la fecha de
+ * resolución llega de la URL sin validar) se muestra tal cual: el texto no se rompe ni dice "undefined".
  */
 export function periodLabel(from: string | null, to: string | null): string | null {
+  const show = (key: string) => (isDayKey(key) ? formatDayKey(key) : key);
   if (from && to) {
-    if (from === to) return formatDayKey(from);
+    if (from === to) return show(from);
     const wholeMonth =
-      from.endsWith('-01') && from.slice(0, 7) === to.slice(0, 7) && addDaysKey(to, 1).endsWith('-01');
+      isDayKey(to) && from.endsWith('-01') && from.slice(0, 7) === to.slice(0, 7) && addDaysKey(to, 1).endsWith('-01');
     if (wholeMonth) return `${MONTHS[Number(from.slice(5, 7)) - 1]} ${from.slice(0, 4)}`;
-    return `${formatDayKey(from)} – ${formatDayKey(to)}`;
+    return `${show(from)} – ${show(to)}`;
   }
-  if (from) return `Desde ${formatDayKey(from)}`;
-  if (to) return `Hasta ${formatDayKey(to)}`;
+  if (from) return `Desde ${show(from)}`;
+  if (to) return `Hasta ${show(to)}`;
   return null;
 }

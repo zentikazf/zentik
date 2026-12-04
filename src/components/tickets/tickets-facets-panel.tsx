@@ -70,7 +70,7 @@ const toggleArrayValue = <T extends string>(arr: T[], value: T): T[] =>
 export function useClientProjectOptions(enabled: boolean, clientId: string | null) {
   const { orgId } = useOrg();
   const [clients, setClients] = useState<ClientOption[]>([]);
-  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [loadedProjects, setLoadedProjects] = useState<{ clientId: string; projects: ProjectOption[] } | null>(null);
 
   // Carga clientes solo cuando hace falta (lazy + cache simple).
   useEffect(() => {
@@ -86,19 +86,25 @@ export function useClientProjectOptions(enabled: boolean, clientId: string | nul
 
   // Carga proyectos dependiendo del cliente.
   useEffect(() => {
-    if (!enabled || !orgId) return;
-    if (!clientId) {
-      setProjects([]);
-      return;
-    }
+    if (!enabled || !orgId || !clientId) return;
+    // Si cambia el cliente antes de que llegue la respuesta, la vieja no pisa a la nueva.
+    let stale = false;
     api
       .get(`/organizations/${orgId}/projects?clientId=${clientId}`)
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : (res.data as any)?.data || [];
-        setProjects(list);
+        if (!stale) setLoadedProjects({ clientId, projects: list });
       })
-      .catch(() => setProjects([]));
+      .catch(() => {
+        if (!stale) setLoadedProjects({ clientId, projects: [] });
+      });
+    return () => {
+      stale = true;
+    };
   }, [enabled, orgId, clientId]);
+
+  // Solo los del cliente elegido: mientras llegan los de otro, no se ofrecen los del anterior.
+  const projects = clientId && loadedProjects?.clientId === clientId ? loadedProjects.projects : [];
 
   return { clients, projects };
 }

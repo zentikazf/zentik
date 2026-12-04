@@ -232,6 +232,21 @@ export function statusTabs(
   }).map((t) => ({ ...t, count: count(t.value) }));
 }
 
+/** Conteos de `/stats` con la clave (org y filtros) con la que se pidieron. */
+export interface KeyedStats {
+  key: string;
+  data: TicketStats;
+}
+
+/**
+ * Qué conteos quedan en las pestañas cuando falla el último pedido a `/stats` (S5). Con los mismos filtros, un error
+ * pasajero deja los últimos buenos, como antes de los filtros; si se pidieron con otros filtros u otra org, contaban
+ * otra cosa: las pestañas quedan sin número hasta que un pedido responda.
+ */
+export function statsAfterFailure(last: KeyedStats | null, key: string): KeyedStats | null {
+  return last?.key === key ? last : null;
+}
+
 // ─── Duraciones ───────────────────────────────────────────────────────────
 
 /** Minutos → "36m", "1h 40m", "3h 07m", "5h", "1d 2h" o "2d", como en el mockup. */

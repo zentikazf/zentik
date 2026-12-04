@@ -2,6 +2,10 @@
 // porque el hook importa `next/navigation` y este runner no lo puede cargar.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
 const loader = require("./load-typescript.cjs");
 const {
   parseFiltersFromSearchParams,
@@ -306,4 +310,102 @@ test("bandeja vieja (interruptor apagado): el período de la URL no llega al bac
   const f = parse(PERIOD_7D);
   withoutCreatedPeriod(f);
   assert.equal(f.createdFrom, "2026-11-27");
+});
+
+// ─── Proyectos del cliente elegido en el panel de filtros (W2) ─────────────
+// `useClientProjectOptions` vive en un .tsx: `load-typescript.cjs` no transpila JSX, así que el archivo se
+// transpila acá con JSX y sus `@/lib/*` se cargan con el loader de siempre. React falso con estado entre renders y
+// efectos como los de React: corren de nuevo solo si cambia una dependencia, después de limpiar el anterior.
+function mountClientProjectOptions() {
+  const pending = new Map(); // url → { resolve, reject } del pedido en vuelo
+  const api = { get: (url) => new Promise((resolve, reject) => pending.set(url, { resolve, reject })) };
+  const state = [];
+  const effects = [];
+  let stateCursor = 0;
+  let effectCursor = 0;
+  let dirty = false;
+  const react = {
+    useState: (initial) => {
+      const i = stateCursor++;
+      if (!(i in state)) state[i] = typeof initial === "function" ? initial() : initial;
+      const setState = (next) => {
+        const value = typeof next === "function" ? next(state[i]) : next;
+        if (!Object.is(value, state[i])) dirty = true;
+        state[i] = value;
+      };
+      return [state[i], setState];
+    },
+    useEffect: (fn, deps) => {
+      const i = effectCursor++;
+      const prev = effects[i];
+      if (prev && deps.every((d, k) => Object.is(d, prev.deps[k]))) return;
+      if (prev && typeof prev.cleanup === "function") prev.cleanup();
+      effects[i] = { deps, cleanup: fn() };
+    },
+  };
+  const stubs = { react, "@/lib/api-client": { api }, "@/providers/org-provider": { useOrg: () => ({ orgId: "o1" }) } };
+  const load = loader(stubs);
+  const file = path.resolve("src/components/tickets/tickets-facets-panel.tsx");
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    fileName: file,
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      jsx: ts.JsxEmit.React,
+      esModuleInterop: true,
+    },
+  });
+  const mod = new Module(file, module);
+  // Los componentes de UI e íconos solo se usan al renderizar JSX, que esta prueba no hace.
+  mod.require = (id) => (id in stubs ? stubs[id] : id.startsWith("@/lib/") ? load(`src/${id.slice(2)}.ts`) : {});
+  mod._compile(outputText, file);
+  // Como React: un setState durante los efectos vuelve a renderizar hasta que el estado no cambia.
+  const render = (enabled, clientId) => {
+    let result;
+    for (let pass = 0; pass === 0 || dirty; pass++) {
+      if (pass > 10) throw new Error("el hook no se estabiliza");
+      dirty = false;
+      stateCursor = 0;
+      effectCursor = 0;
+      result = mod.exports.useClientProjectOptions(enabled, clientId);
+    }
+    return result;
+  };
+  const respond = async (clientId, data) => {
+    pending.get(`/organizations/o1/projects?clientId=${clientId}`).resolve({ data });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  return { render, respond };
+}
+
+const PROJECTS_A = [{ id: "pA", name: "Portal A" }];
+const PROJECTS_B = [{ id: "pB", name: "Portal B" }];
+
+test("W2: si cambia el cliente antes de que lleguen sus proyectos, la respuesta vieja no pisa a la nueva", async () => {
+  const { render, respond } = mountClientProjectOptions();
+  render(true, "A");
+  render(true, "B");
+  await respond("B", PROJECTS_B);
+  await respond("A", PROJECTS_A); // la de A llega última
+  assert.deepEqual(render(true, "B").projects, PROJECTS_B);
+});
+
+test("W2: mientras el cliente nuevo no responde, no se ofrecen los proyectos del anterior", async () => {
+  const { render, respond } = mountClientProjectOptions();
+  render(true, "A");
+  await respond("A", PROJECTS_A);
+  assert.deepEqual(render(true, "A").projects, PROJECTS_A);
+  assert.deepEqual(render(true, "B").projects, []);
+});
+
+test("como antes: elegir otro cliente carga sus proyectos; sin cliente, ninguno", async () => {
+  const { render, respond } = mountClientProjectOptions();
+  assert.deepEqual(render(true, null).projects, []);
+  render(true, "A");
+  await respond("A", PROJECTS_A);
+  assert.deepEqual(render(true, "A").projects, PROJECTS_A);
+  render(true, "B");
+  await respond("B", { data: PROJECTS_B }); // también con la forma paginada { data }
+  assert.deepEqual(render(true, "B").projects, PROJECTS_B);
+  assert.deepEqual(render(true, null).projects, []);
 });

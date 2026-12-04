@@ -506,6 +506,43 @@ test("chip de SLA: los tres vencimientos juntos (enlace 'Vencidos' del Resumen) 
   );
 });
 
+test("W3: un rango de resolución mal escrito en la URL da su chip sin romper la bandeja ni decir 'undefined'", () => {
+  const { filterChips, clearFilterChips } = inbox;
+  // El parser lo deja crudo (lo comparte con la bandeja vieja y el backend): el chip no puede suponer un día real.
+  for (const qs of [
+    "resolvedFrom=2026-11-01&resolvedTo=2026-11-99", // mismo año y mes que un -01: antes tiraba RangeError
+    "resolvedFrom=2026-13-01&resolvedTo=2026-13-31",
+    "resolvedFrom=2026-11-01&resolvedTo=basura",
+    "resolvedFrom=noviembre",
+    "resolvedTo=2026/11/30",
+  ]) {
+    const start = parse(qs);
+    let chips;
+    assert.doesNotThrow(() => {
+      chips = filterChips(start);
+    }, qs);
+    const chip = chips.find((c) => c.name === "Fecha de resolución");
+    assert.ok(chip, qs);
+    assert.equal(chip.label.includes("undefined"), false, `${qs} → ${chip.label}`);
+    // Se puede quitar como cualquier otro.
+    assert.deepEqual(filterChips({ ...start, ...clearFilterChips(start) }), [], qs);
+  }
+  assert.equal(
+    filterChips(parse("resolvedFrom=2026-11-01&resolvedTo=2026-11-99"))[0].label,
+    "Resolución: 01.11.2026 – 2026-11-99",
+  );
+});
+
+test("como antes: un rango de resolución válido da el mismo chip", () => {
+  const { filterChips } = inbox;
+  const label = (qs) => filterChips(parse(qs)).find((c) => c.name === "Fecha de resolución").label;
+  assert.equal(label("resolvedFrom=2026-11-01&resolvedTo=2026-11-30"), "Resolución: Noviembre 2026");
+  assert.equal(label("resolvedFrom=2026-11-01&resolvedTo=2026-11-15"), "Resolución: 01.11.2026 – 15.11.2026");
+  assert.equal(label("resolvedFrom=2026-11-16&resolvedTo=2026-11-16"), "Resolución: 16.11.2026");
+  assert.equal(label("resolvedFrom=2026-11-16"), "Resolución: Desde 16.11.2026");
+  assert.equal(label("resolvedTo=2026-11-16"), "Resolución: Hasta 16.11.2026");
+});
+
 test("S4: quitar un chip quita solo ese filtro; pestaña, búsqueda y orden quedan", () => {
   const { filterChips } = inbox;
   const start = parse(ALL_FILTERS);
@@ -557,6 +594,35 @@ test("como antes: Abiertos solo activa, En revisión si tiene tickets o está ac
   // Mientras /stats no responde, las pestañas van sin número.
   assert.deepEqual(
     tabsOf("OPEN", null).map(([, , count]) => count),
+    [null, null, null, null],
+  );
+});
+
+// ─── Conteos de las pestañas cuando falla /stats (W1, S5) ──────────────────
+
+test("W1: si /stats falla con los mismos filtros, las pestañas conservan los últimos conteos", () => {
+  const { statsAfterFailure } = inbox;
+  const last = { key: 'o1|{"clientId":"c1"}', data: { ...STATS, IN_REVIEW: 2 } };
+  const kept = statsAfterFailure(last, 'o1|{"clientId":"c1"}');
+  assert.equal(kept, last);
+  // Cada pestaña sigue con su número, y "En revisión" no desaparece.
+  assert.deepEqual(tabsOf("OPEN", kept.data), [
+    ["OPEN", "Nuevo", 9],
+    ["IN_PROGRESS", "En curso", 22],
+    ["IN_REVIEW", "En revisión", 2],
+    ["RESOLVED", "Resuelto", 94],
+    ["CLOSED", "Cancelados", 3],
+  ]);
+});
+
+test("como antes (L7): si /stats falla después de cambiar los filtros u org, las pestañas quedan sin número", () => {
+  const { statsAfterFailure } = inbox;
+  const last = { key: 'o1|{"clientId":"c1"}', data: STATS };
+  assert.equal(statsAfterFailure(last, 'o1|{"clientId":"c2"}'), null);
+  assert.equal(statsAfterFailure(last, 'o2|{"clientId":"c1"}'), null);
+  assert.equal(statsAfterFailure(null, 'o1|{}'), null);
+  assert.deepEqual(
+    tabsOf("OPEN", statsAfterFailure(last, "o1|{}")?.data ?? null).map(([, , count]) => count),
     [null, null, null, null],
   );
 });

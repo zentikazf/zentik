@@ -25,11 +25,13 @@ import {
   countersQuery,
   createDebouncer,
   hasListFilters,
+  statsAfterFailure,
   tabChangePatch,
   type CounterKey,
+  type KeyedStats,
 } from '@/lib/tickets-inbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { TicketCounters, TicketListItem, TicketStats } from '@/types/ticket.types';
+import type { TicketCounters, TicketListItem } from '@/types/ticket.types';
 import { InboxHeader } from './inbox-header';
 import { InboxFilters } from './inbox-filters';
 import { InboxEmpty, InboxFooter, InboxSearch, InboxTabs, NewTicketsButton } from './inbox-parts';
@@ -76,7 +78,7 @@ export function SoporteInbox() {
   const activeTab = filters.status;
 
   const [tickets, setTickets] = useState<TicketListItem[]>([]);
-  const [stats, setStats] = useState<TicketStats | null>(null);
+  const [stats, setStats] = useState<KeyedStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [page, setPage] = useState(1);
@@ -196,13 +198,14 @@ export function SoporteInbox() {
   const loadStats = useCallback(async () => {
     if (!orgId) return;
     const seq = ++statsSeq.current;
+    const key = `${orgId}|${countersKey}`;
     try {
       const res = await ticketService.stats(orgId, countersParams);
       if (seq !== statsSeq.current) return;
-      setStats(res.data);
+      setStats({ key, data: res.data });
     } catch {
-      // Los conteos de las pestañas son secundarios: la lista sigue. Contaban otros filtros: sin número, no uno viejo.
-      if (seq === statsSeq.current) setStats(null);
+      // Los conteos de las pestañas son secundarios: la lista sigue. Con otros filtros, sin número; si no, los últimos.
+      if (seq === statsSeq.current) setStats((last) => statsAfterFailure(last, key));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId, countersKey]);
@@ -427,7 +430,7 @@ export function SoporteInbox() {
         >
           <header className="shrink-0 space-y-3 px-4 pb-3 pt-4">
             {!tier1 && header}
-            <InboxTabs active={activeTab} stats={stats} onChange={handleTabChange} />
+            <InboxTabs active={activeTab} stats={stats?.data ?? null} onChange={handleTabChange} />
             {!countersForbidden && countersFailures === 0 && (
               <InboxCounters
                 counters={counters}
