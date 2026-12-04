@@ -12,6 +12,7 @@ import {
 import { cn } from '@/lib/utils';
 import { NewTicketDialog } from '@/components/tickets/new-ticket-dialog';
 import { useOnnixSync } from '@/components/tickets/onnix-sync-button';
+import { SoporteSectionHeader } from './soporte-section-header';
 import type { ConnectionStatus } from '@/hooks/use-tickets-socket';
 import type { TicketDetail } from '@/types/ticket.types';
 
@@ -28,7 +29,7 @@ interface InboxHeaderProps {
 /**
  * Encabezado de la bandeja (R2.2): "Soporte", el indicador de conexión con sus tres estados, "Más acciones"
  * (Sincronizar a Onnix si el rol lo permite, Exportar CSV en Resuelto y Ver todos los tickets) y "Nuevo
- * ticket" como acción principal.
+ * ticket" como acción principal. Es el encabezado de la sección: en el cupo 1 lleva las pestañas debajo.
  */
 export function InboxHeader({
   wsStatus,
@@ -43,51 +44,53 @@ export function InboxHeader({
   const onnix = useOnnixSync();
 
   return (
-    <div className="flex items-center gap-3">
-      <h1 className="text-xl font-semibold text-foreground">Soporte</h1>
-      <ConnectionIndicator status={wsStatus} shouldFallbackPoll={shouldFallbackPoll} />
-      <div className="ml-auto flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Más acciones de la bandeja">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            {onnix.canSync && (
-              <DropdownMenuItem onSelect={() => onnix.handleSync()} disabled={onnix.loading}>
-                <RefreshCw className={cn('mr-2 h-4 w-4', onnix.loading && 'animate-spin')} />
-                {onnix.loading ? 'Sincronizando...' : 'Sincronizar a Onnix'}
+    <SoporteSectionHeader
+      active="soporte"
+      meta={<ConnectionIndicator status={wsStatus} shouldFallbackPoll={shouldFallbackPoll} />}
+      actions={
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Más acciones de la bandeja">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {onnix.canSync && (
+                <DropdownMenuItem onSelect={() => onnix.handleSync()} disabled={onnix.loading}>
+                  <RefreshCw className={cn('mr-2 h-4 w-4', onnix.loading && 'animate-spin')} />
+                  {onnix.loading ? 'Sincronizando...' : 'Sincronizar a Onnix'}
+                </DropdownMenuItem>
+              )}
+              {isResolvedTab && (
+                <DropdownMenuItem onSelect={() => onExportCsv()} disabled={exporting}>
+                  {exporting ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                  )}
+                  {exporting ? 'Generando...' : 'Exportar CSV'}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => onShowAll()}>
+                <List className="mr-2 h-4 w-4" />
+                Ver todos los tickets
               </DropdownMenuItem>
-            )}
-            {isResolvedTab && (
-              <DropdownMenuItem onSelect={() => onExportCsv()} disabled={exporting}>
-                {exporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" />
-                )}
-                {exporting ? 'Generando...' : 'Exportar CSV'}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={() => onShowAll()}>
-              <List className="mr-2 h-4 w-4" />
-              Ver todos los tickets
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <NewTicketDialog
-          open={showCreate}
-          onOpenChange={setShowCreate}
-          onCreated={onCreated}
-          trigger={
-            <Button size="sm" className="h-9 gap-1.5">
-              <Plus className="h-4 w-4" /> Nuevo ticket
-            </Button>
-          }
-        />
-      </div>
-    </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <NewTicketDialog
+            open={showCreate}
+            onOpenChange={setShowCreate}
+            onCreated={onCreated}
+            trigger={
+              <Button size="sm" className="h-9 gap-1.5">
+                <Plus className="h-4 w-4" /> Nuevo ticket
+              </Button>
+            }
+          />
+        </>
+      }
+    />
   );
 }
 

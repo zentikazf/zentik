@@ -418,20 +418,19 @@ test("B2: solo un 403 esconde los contadores para siempre; otro error se reinten
 
 // ─── Pestañas y filtros de los contadores (#80 B3, R2.4, D1) ───────────────
 
-test("B3: 'Sin asignar' y después la pestaña Nuevo no manda assignment; tampoco queda el asesor", () => {
-  const { tabChangePatch } = inbox;
+test("cambiar de pestaña conserva asesor y asignación (ahora los muestran los chips); el orden se limpia", () => {
+  const { tabChangePatch, filterChips } = inbox;
   const unassigned = apply(parse("status=RESOLVED&search=bot&clientId=c1"), { kind: "unassigned" });
   const toNew = { ...unassigned, ...tabChangePatch("OPEN") };
-  assert.deepEqual(buildBackendQuery(toNew), { status: "OPEN", search: "bot", clientId: "c1" });
+  assert.deepEqual(buildBackendQuery(toNew), { status: "OPEN", search: "bot", clientId: "c1", assignment: "UNASSIGNED" });
+  assert.equal(filterChips(toNew).some((c) => c.name === "Asignación"), true);
   const byAssignee = apply(parse("status=ACTIVE"), { kind: "assignee", id: "u1" });
-  for (const tab of ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "IN_REVIEW", "all"]) {
+  for (const tab of ["ACTIVE", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED", "IN_REVIEW", "all"]) {
+    assert.deepEqual(tabChangePatch(tab), { status: tab, sortBy: null, sortOrder: null }, tab);
     const next = { ...byAssignee, ...tabChangePatch(tab) };
-    assert.equal(next.assigneeId, null, tab);
-    assert.equal(next.assignment, null, tab);
+    assert.equal(next.assigneeId, "u1", tab);
     assert.equal(next.status, tab, tab);
   }
-  // La pestaña "Abiertos" conserva lo elegido en los contadores; el orden siempre se limpia, como hoy.
-  assert.deepEqual(tabChangePatch("ACTIVE"), { status: "ACTIVE", sortBy: null, sortOrder: null });
 });
 
 test("B3: fuera de Abiertos, cliente, asesor y asignación cuentan como 'con filtros' (D1)", () => {
@@ -440,4 +439,190 @@ test("B3: fuera de Abiertos, cliente, asesor y asignación cuentan como 'con fil
   assert.equal(countersFiltered(parse("status=all&assignment=ASSIGNED")), true);
   assert.equal(countersFiltered(parse("status=ACTIVE&clientId=X&assigneeId=u1")), false);
   assert.equal(countersFiltered(parse("status=OPEN")), false);
+});
+
+// ─── Filtros detrás del ícono: insignia, chips y pestañas (S4, S5, FC5) ─────
+
+const ALL_FILTERS =
+  "status=ACTIVE&search=bot&sortBy=createdAt&sortOrder=asc&createdFrom=2026-11-01&createdTo=2026-11-30" +
+  "&clientId=c1&projectId=p1&assigneeId=u1&assignment=UNASSIGNED&criticality=HIGH,LOW&category=SUPPORT_REQUEST" +
+  "&slaOutcome=COMPLIED,BREACHED_BOTH&overshootBucket=LT_1H&resolvedFrom=2026-11-16&resolvedTo=2026-11-16" +
+  "&categoryConfigId=k1";
+
+test("S5: el período de ingreso cuenta como 'con filtros' y para el estado vacío", () => {
+  assert.equal(countersFiltered(parse("status=ACTIVE&createdFrom=2026-11-01&createdTo=2026-11-30")), true);
+  assert.equal(countersFiltered(parse("status=OPEN&createdTo=2026-11-30")), true);
+  assert.equal(hasListFilters(parse("status=ACTIVE&createdFrom=2026-11-01")), true);
+});
+
+test("S5: las pestañas piden stats con los filtros de la lista, salvo estado y orden", () => {
+  // La bandeja manda a /stats los mismos parámetros que a /counters.
+  const f = parse("status=all&createdFrom=2026-11-01&createdTo=2026-11-30&clientId=c1&sortBy=createdAt&sortOrder=asc");
+  assert.deepEqual(countersQuery(f), { clientId: "c1", createdFrom: "2026-11-01", createdTo: "2026-11-30" });
+});
+
+test("S4: la insignia del ícono no cuenta estado, búsqueda ni orden", () => {
+  const { filterChips } = inbox;
+  assert.deepEqual(filterChips(parse("status=RESOLVED&search=bot&sortBy=overshoot&sortOrder=desc")), []);
+  assert.deepEqual(filterChips(emptyFilters("all")), []);
+  assert.equal(filterChips(parse("status=OPEN&category=SUPPORT_REQUEST&createdFrom=2026-11-01")).length, 2);
+});
+
+test("S4: un chip por filtro activo, con el nombre del filtro y lo que filtra", () => {
+  const { filterChips } = inbox;
+  const names = { client: "Lapacho", project: "Portal", assignee: "María Benítez" };
+  assert.deepEqual(
+    filterChips(parse(ALL_FILTERS), names).map((c) => [c.name, c.label]),
+    [
+      ["Período", "Noviembre 2026"],
+      ["Cliente", "Cliente: Lapacho"],
+      ["Proyecto", "Proyecto: Portal"],
+      ["Asesor", "Asesor: María Benítez"],
+      ["Asignación", "Sin asignar"],
+      ["Criticidad", "Criticidad: Alta, Baja"],
+      ["Tipo", "Tipo: Soporte"],
+      ["SLA", "SLA: Cumplido, Breach Ambos"],
+      ["Overshoot", "Overshoot: <1h"],
+      ["Fecha de resolución", "Resolución: 16.11.2026"],
+      ["Categoría interna", "Categoría interna"],
+    ],
+  );
+  // Sin el nombre cargado todavía, el chip dice solo el filtro.
+  const unnamed = filterChips(parse("clientId=c1&projectId=p1&assigneeId=u1&assignment=ASSIGNED"));
+  assert.deepEqual(unnamed.map((c) => c.label), ["Cliente", "Proyecto", "Asesor", "Asignados"]);
+  assert.equal(filterChips(parse("createdFrom=2026-11-16"))[0].label, "Desde 16.11.2026");
+});
+
+test("chip de SLA: los tres vencimientos juntos (enlace 'Vencidos' del Resumen) dicen 'SLA: Vencido'", () => {
+  const { filterChips } = inbox;
+  const sla = (qs) => filterChips(parse(qs)).find((c) => c.name === "SLA").label;
+  assert.equal(sla("slaOutcome=BREACHED_RESPONSE,BREACHED_RESOLUTION,BREACHED_BOTH"), "SLA: Vencido");
+  assert.equal(sla("slaOutcome=BREACHED_BOTH,BREACHED_RESPONSE,BREACHED_RESOLUTION"), "SLA: Vencido");
+  // Otra combinación sigue mostrando cada resultado.
+  assert.equal(sla("slaOutcome=BREACHED_RESPONSE,BREACHED_BOTH"), "SLA: Breach Respuesta, Breach Ambos");
+  assert.equal(
+    sla("slaOutcome=BREACHED_RESPONSE,BREACHED_RESOLUTION,BREACHED_BOTH,NO_SLA"),
+    "SLA: Breach Respuesta, Breach Resolucion, Breach Ambos, Sin SLA",
+  );
+});
+
+test("W3: un rango de resolución mal escrito en la URL da su chip sin romper la bandeja ni decir 'undefined'", () => {
+  const { filterChips, clearFilterChips } = inbox;
+  // El parser lo deja crudo (lo comparte con la bandeja vieja y el backend): el chip no puede suponer un día real.
+  for (const qs of [
+    "resolvedFrom=2026-11-01&resolvedTo=2026-11-99", // mismo año y mes que un -01: antes tiraba RangeError
+    "resolvedFrom=2026-13-01&resolvedTo=2026-13-31",
+    "resolvedFrom=2026-11-01&resolvedTo=basura",
+    "resolvedFrom=noviembre",
+    "resolvedTo=2026/11/30",
+  ]) {
+    const start = parse(qs);
+    let chips;
+    assert.doesNotThrow(() => {
+      chips = filterChips(start);
+    }, qs);
+    const chip = chips.find((c) => c.name === "Fecha de resolución");
+    assert.ok(chip, qs);
+    assert.equal(chip.label.includes("undefined"), false, `${qs} → ${chip.label}`);
+    // Se puede quitar como cualquier otro.
+    assert.deepEqual(filterChips({ ...start, ...clearFilterChips(start) }), [], qs);
+  }
+  assert.equal(
+    filterChips(parse("resolvedFrom=2026-11-01&resolvedTo=2026-11-99"))[0].label,
+    "Resolución: 01.11.2026 – 2026-11-99",
+  );
+});
+
+test("como antes: un rango de resolución válido da el mismo chip", () => {
+  const { filterChips } = inbox;
+  const label = (qs) => filterChips(parse(qs)).find((c) => c.name === "Fecha de resolución").label;
+  assert.equal(label("resolvedFrom=2026-11-01&resolvedTo=2026-11-30"), "Resolución: Noviembre 2026");
+  assert.equal(label("resolvedFrom=2026-11-01&resolvedTo=2026-11-15"), "Resolución: 01.11.2026 – 15.11.2026");
+  assert.equal(label("resolvedFrom=2026-11-16&resolvedTo=2026-11-16"), "Resolución: 16.11.2026");
+  assert.equal(label("resolvedFrom=2026-11-16"), "Resolución: Desde 16.11.2026");
+  assert.equal(label("resolvedTo=2026-11-16"), "Resolución: Hasta 16.11.2026");
+});
+
+test("S4: quitar un chip quita solo ese filtro; pestaña, búsqueda y orden quedan", () => {
+  const { filterChips } = inbox;
+  const start = parse(ALL_FILTERS);
+  const chips = filterChips(start);
+  for (const chip of chips) {
+    const next = { ...start, ...chip.remove };
+    assert.deepEqual(
+      filterChips(next).map((c) => c.name),
+      chips.filter((c) => c !== chip).map((c) => c.name),
+      chip.name,
+    );
+    for (const field of ["status", "search", "sortBy", "sortOrder"]) assert.equal(next[field], start[field], chip.name);
+  }
+});
+
+test("S4: Limpiar quita todos los chips y deja pestaña, búsqueda y orden", () => {
+  const { filterChips, clearFilterChips } = inbox;
+  const start = parse(ALL_FILTERS);
+  const next = { ...start, ...clearFilterChips(start) };
+  assert.deepEqual(filterChips(next), []);
+  assert.deepEqual(buildBackendQuery(next), {
+    status: "OPEN,IN_PROGRESS",
+    search: "bot",
+    sortBy: "createdAt",
+    sortOrder: "asc",
+  });
+});
+
+const STATS = { OPEN: 9, IN_PROGRESS: 22, IN_REVIEW: 0, RESOLVED: 94, CLOSED: 3, TOTAL: 128 };
+const tabsOf = (active, stats) => inbox.statusTabs(active, stats).map((t) => [t.value, t.label, t.count]);
+
+test("FC5: la pestaña 'Todos' con el total aparece solo mientras status=all está activo", () => {
+  assert.deepEqual(tabsOf("all", STATS)[0], ["all", "Todos", 128]);
+  for (const active of ["ACTIVE", "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]) {
+    assert.equal(tabsOf(active, STATS).some(([value]) => value === "all"), false, active);
+  }
+});
+
+test("como antes: Abiertos solo activa, En revisión si tiene tickets o está activa, conteos de /stats", () => {
+  assert.deepEqual(tabsOf("OPEN", STATS), [
+    ["OPEN", "Nuevo", 9],
+    ["IN_PROGRESS", "En curso", 22],
+    ["RESOLVED", "Resuelto", 94],
+    ["CLOSED", "Cancelados", 3],
+  ]);
+  assert.deepEqual(tabsOf("ACTIVE", STATS)[0], ["ACTIVE", "Abiertos", 31]);
+  assert.equal(tabsOf("OPEN", { ...STATS, IN_REVIEW: 2 }).some(([value]) => value === "IN_REVIEW"), true);
+  assert.equal(tabsOf("IN_REVIEW", STATS).some(([value]) => value === "IN_REVIEW"), true);
+  // Mientras /stats no responde, las pestañas van sin número.
+  assert.deepEqual(
+    tabsOf("OPEN", null).map(([, , count]) => count),
+    [null, null, null, null],
+  );
+});
+
+// ─── Conteos de las pestañas cuando falla /stats (W1, S5) ──────────────────
+
+test("W1: si /stats falla con los mismos filtros, las pestañas conservan los últimos conteos", () => {
+  const { statsAfterFailure } = inbox;
+  const last = { key: 'o1|{"clientId":"c1"}', data: { ...STATS, IN_REVIEW: 2 } };
+  const kept = statsAfterFailure(last, 'o1|{"clientId":"c1"}');
+  assert.equal(kept, last);
+  // Cada pestaña sigue con su número, y "En revisión" no desaparece.
+  assert.deepEqual(tabsOf("OPEN", kept.data), [
+    ["OPEN", "Nuevo", 9],
+    ["IN_PROGRESS", "En curso", 22],
+    ["IN_REVIEW", "En revisión", 2],
+    ["RESOLVED", "Resuelto", 94],
+    ["CLOSED", "Cancelados", 3],
+  ]);
+});
+
+test("como antes (L7): si /stats falla después de cambiar los filtros u org, las pestañas quedan sin número", () => {
+  const { statsAfterFailure } = inbox;
+  const last = { key: 'o1|{"clientId":"c1"}', data: STATS };
+  assert.equal(statsAfterFailure(last, 'o1|{"clientId":"c2"}'), null);
+  assert.equal(statsAfterFailure(last, 'o2|{"clientId":"c1"}'), null);
+  assert.equal(statsAfterFailure(null, 'o1|{}'), null);
+  assert.deepEqual(
+    tabsOf("OPEN", statsAfterFailure(last, "o1|{}")?.data ?? null).map(([, , count]) => count),
+    [null, null, null, null],
+  );
 });

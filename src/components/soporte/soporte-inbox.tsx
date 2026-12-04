@@ -7,6 +7,7 @@ import { businessDayKey } from '@/lib/business-time';
 import { cn } from '@/lib/utils';
 import { useOrg } from '@/providers/org-provider';
 import { toast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/use-permissions';
 import { ticketService } from '@/services/ticket.service';
 import { useBadgeStore } from '@/stores/use-badge-store';
 import { useTicketsSocket } from '@/hooks/use-tickets-socket';
@@ -24,13 +25,15 @@ import {
   countersQuery,
   createDebouncer,
   hasListFilters,
+  statsAfterFailure,
   tabChangePatch,
   type CounterKey,
+  type KeyedStats,
 } from '@/lib/tickets-inbox';
-import { TicketsFacetsPanel, countActiveFacets } from '@/components/tickets/tickets-facets-panel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { TicketCounters, TicketListItem, TicketStats } from '@/types/ticket.types';
+import type { TicketCounters, TicketListItem } from '@/types/ticket.types';
 import { InboxHeader } from './inbox-header';
+import { InboxFilters } from './inbox-filters';
 import { InboxEmpty, InboxFooter, InboxSearch, InboxTabs, NewTicketsButton } from './inbox-parts';
 import { TicketRow, TicketRowSkeleton } from './ticket-row';
 import { SOFT } from './soporte-atoms';
@@ -68,12 +71,14 @@ export function SoporteInbox() {
   const { orgId } = useOrg();
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Cupo 1: `manage:projects`, el mismo permiso de las pestañas de la sección (S3).
+  const tier1 = usePermissions().hasPermission('manage:projects');
   // Cookie propia: la bandeja de hoy no hereda los filtros de los contadores si se apaga el interruptor (B1).
   const { filters, filtersKey, applyFilters } = useTicketsFilters({ cookieKey: INBOX_COOKIE_KEY });
   const activeTab = filters.status;
 
   const [tickets, setTickets] = useState<TicketListItem[]>([]);
-  const [stats, setStats] = useState<TicketStats | null>(null);
+  const [stats, setStats] = useState<KeyedStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [page, setPage] = useState(1);
@@ -156,6 +161,7 @@ export function SoporteInbox() {
   // coincidir (R4.7).
   const listSeq = useRef(0);
   const countersSeq = useRef(0);
+  const statsSeq = useRef(0);
 
   const loadTickets = useCallback(
     async (targetPage = 1) => {
@@ -184,19 +190,26 @@ export function SoporteInbox() {
     [orgId, backendQuery],
   );
 
-  const loadStats = useCallback(async () => {
-    if (!orgId) return;
-    try {
-      const res = await ticketService.stats(orgId);
-      setStats(res.data);
-    } catch {
-      // Los conteos de las pestañas son secundarios: la lista sigue.
-    }
-  }, [orgId]);
-
   // Un solo pedido trae los cinco contadores (R4.10), con los filtros de la lista salvo estado y orden (R4.4).
+  // Las pestañas cuentan con esos mismos filtros (S5): cambiar solo de pestaña no vuelve a pedir ninguno de los dos.
   const countersParams = useMemo(() => countersQuery(filters), [filters]);
   const countersKey = JSON.stringify(countersParams);
+
+  const loadStats = useCallback(async () => {
+    if (!orgId) return;
+    const seq = ++statsSeq.current;
+    const key = `${orgId}|${countersKey}`;
+    try {
+      const res = await ticketService.stats(orgId, countersParams);
+      if (seq !== statsSeq.current) return;
+      setStats({ key, data: res.data });
+    } catch {
+      // Los conteos de las pestañas son secundarios: la lista sigue. Con otros filtros, sin número; si no, los últimos.
+      if (seq === statsSeq.current) setStats((last) => statsAfterFailure(last, key));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId, countersKey]);
+
   const loadCounters = useCallback(async () => {
     if (!orgId || countersForbidden) return;
     const seq = ++countersSeq.current;
@@ -327,7 +340,7 @@ export function SoporteInbox() {
   }, [loadTickets, loadStats, loadCounters, orgId]);
 
   // ─── Acciones de la bandeja ───────────────────────────────────────────────
-  // Fuera de "Abiertos" se limpian la asignación y el asesor de los contadores (B3).
+  // Cambia solo la pestaña: asesor y asignación quedan, visibles en los chips.
   const handleTabChange = (tab: StatusTab) => applyFilters(tabChangePatch(tab));
 
   const handleSortChange = (value: string) => {
@@ -383,110 +396,119 @@ export function SoporteInbox() {
   const filtered = hasListFilters(filters);
   const showSkeleton = loading && tickets.length === 0;
 
+  // Cupo 1 (S2): el encabezado con las pestañas de la sección va arriba, a lo ancho y en el mismo lugar que en
+  // Resumen y Horas del equipo; la bandeja y el ticket, debajo en una tarjeta (board Soporte). Cupo 2: como hoy.
+  const header = (
+    <InboxHeader
+      wsStatus={wsStatus}
+      shouldFallbackPoll={shouldFallbackPoll}
+      isResolvedTab={activeTab === 'RESOLVED'}
+      exporting={exporting}
+      onExportCsv={handleExportCsv}
+      onShowAll={() => handleTabChange('all')}
+      onCreated={afterOwnAction}
+    />
+  );
+
   return (
     // Ocupa todo el alto del área de contenido: anula el padding del layout del dashboard.
-    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] min-h-0 sm:-m-6 md:h-dvh lg:-m-8">
-      <section
-        aria-label="Bandeja de soporte"
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col sm:-m-6 md:h-dvh lg:-m-8">
+      {/* El mismo padding del layout: el título y las pestañas quedan donde están en las otras dos pestañas. */}
+      {tier1 && <div className="shrink-0 px-4 pb-6 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">{header}</div>}
+      <div
         className={cn(
-          'flex min-h-0 w-full min-w-0 flex-col bg-background lg:w-[540px] lg:shrink-0 lg:border-r lg:border-border',
-          expanded && 'lg:hidden',
+          'flex min-h-0 flex-1',
+          tier1 && 'mx-4 mb-4 overflow-hidden rounded-xl border border-border sm:mx-6 sm:mb-6 lg:mx-8 lg:mb-8',
         )}
       >
-        <header className="shrink-0 space-y-3 px-4 pb-3 pt-4">
-          <InboxHeader
-            wsStatus={wsStatus}
-            shouldFallbackPoll={shouldFallbackPoll}
-            isResolvedTab={activeTab === 'RESOLVED'}
-            exporting={exporting}
-            onExportCsv={handleExportCsv}
-            onShowAll={() => handleTabChange('all')}
-            onCreated={afterOwnAction}
-          />
-          <InboxTabs active={activeTab} stats={stats} onChange={handleTabChange} />
-          {!countersForbidden && countersFailures === 0 && (
-            <InboxCounters
-              counters={counters}
-              filters={filters}
-              filtered={countersFiltered(filters)}
-              onSelect={handleCounter}
-            />
+        <section
+          aria-label="Bandeja de soporte"
+          className={cn(
+            'flex min-h-0 w-full min-w-0 flex-col bg-background lg:w-[540px] lg:shrink-0 lg:border-r lg:border-border',
+            expanded && 'lg:hidden',
           )}
-          <div className="flex items-center gap-2">
-            <InboxSearch value={filters.search} onChange={(search) => applyFilters({ search })} />
-            {activeTab === 'RESOLVED' && (
-              <Select
-                value={effectiveSort?.sortBy === 'overshoot' ? 'overshoot_desc' : 'resolvedAt_desc'}
-                onValueChange={handleSortChange}
-              >
-                <SelectTrigger className="h-9 w-40 shrink-0 text-xs" aria-label="Orden">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="resolvedAt_desc">Más recientes</SelectItem>
-                  <SelectItem value="overshoot_desc">Peor overshoot</SelectItem>
-                </SelectContent>
-              </Select>
+        >
+          <header className="shrink-0 space-y-3 px-4 pb-3 pt-4">
+            {!tier1 && header}
+            <InboxTabs active={activeTab} stats={stats?.data ?? null} onChange={handleTabChange} />
+            {!countersForbidden && countersFailures === 0 && (
+              <InboxCounters
+                counters={counters}
+                filters={filters}
+                filtered={countersFiltered(filters)}
+                onSelect={handleCounter}
+              />
             )}
-            <TicketsFacetsPanel
-              filters={filters}
-              onApply={(patch) => applyFilters(patch)}
-              onClear={clearFilters}
-              activeCount={countActiveFacets(filters)}
-              triggerLabel="Filtros"
-            />
-          </div>
-        </header>
+            <InboxFilters filters={filters} onApply={applyFilters}>
+              <InboxSearch value={filters.search} onChange={(search) => applyFilters({ search })} />
+              {activeTab === 'RESOLVED' && (
+                <Select
+                  value={effectiveSort?.sortBy === 'overshoot' ? 'overshoot_desc' : 'resolvedAt_desc'}
+                  onValueChange={handleSortChange}
+                >
+                  <SelectTrigger className="h-9 w-40 shrink-0 text-xs" aria-label="Orden">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="resolvedAt_desc">Más recientes</SelectItem>
+                    <SelectItem value="overshoot_desc">Peor overshoot</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </InboxFilters>
+          </header>
 
-        {activeTab === 'all' && (
-          <div className={cn('mx-4 mb-3 shrink-0 rounded-md px-3 py-2 text-xs', SOFT.warning)}>
-            Vista completa — incluye tickets de todos los estados (cerrados y resueltos antiguos también).
+          {/* Con un período de ingreso la lista no es "todo": el aviso no aplica (enlaces del Resumen). */}
+          {activeTab === 'all' && !filters.createdFrom && !filters.createdTo && (
+            <div className={cn('mx-4 mb-3 shrink-0 rounded-md px-3 py-2 text-xs', SOFT.warning)}>
+              Vista completa — incluye tickets de todos los estados (cerrados y resueltos antiguos también).
+            </div>
+          )}
+          {hasNewTickets && <NewTicketsButton onClick={() => loadTickets(1)} />}
+
+          <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto border-t border-border" aria-busy={loading}>
+            {showSkeleton ? (
+              Array.from({ length: 5 }).map((_, i) => <TicketRowSkeleton key={i} />)
+            ) : tickets.length === 0 ? (
+              <InboxEmpty tab={activeTab} hasFilters={filtered} onClear={clearFilters} />
+            ) : (
+              tickets.map((t) => (
+                <TicketRow
+                  key={t.id}
+                  ticket={t}
+                  tab={activeTab}
+                  selected={panelOpen && panelTicketId === t.id}
+                  now={now}
+                  onOpen={openTicket}
+                />
+              ))
+            )}
+          </div>
+          <InboxFooter
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            limit={pageSize}
+            onPageChange={handlePageChange}
+            onPageSizeChange={setPageSize}
+          />
+        </section>
+
+        {panelOpen && panelTicketId ? (
+          <TicketPane
+            key={panelTicketId}
+            ticketId={panelTicketId}
+            expanded={expanded}
+            onToggleExpanded={toggleExpanded}
+            onClose={closeTicket}
+            onTicketUpdated={afterOwnAction}
+          />
+        ) : (
+          <div className="hidden min-w-0 flex-1 items-center justify-center p-8 text-center lg:flex">
+            <p className="max-w-xs text-sm text-muted-foreground">Elegí un ticket de la bandeja para verlo acá.</p>
           </div>
         )}
-        {hasNewTickets && <NewTicketsButton onClick={() => loadTickets(1)} />}
-
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto border-t border-border" aria-busy={loading}>
-          {showSkeleton ? (
-            Array.from({ length: 5 }).map((_, i) => <TicketRowSkeleton key={i} />)
-          ) : tickets.length === 0 ? (
-            <InboxEmpty tab={activeTab} hasFilters={filtered} onClear={clearFilters} />
-          ) : (
-            tickets.map((t) => (
-              <TicketRow
-                key={t.id}
-                ticket={t}
-                tab={activeTab}
-                selected={panelOpen && panelTicketId === t.id}
-                now={now}
-                onOpen={openTicket}
-              />
-            ))
-          )}
-        </div>
-        <InboxFooter
-          page={page}
-          totalPages={totalPages}
-          total={total}
-          limit={pageSize}
-          onPageChange={handlePageChange}
-          onPageSizeChange={setPageSize}
-        />
-      </section>
-
-      {panelOpen && panelTicketId ? (
-        <TicketPane
-          key={panelTicketId}
-          ticketId={panelTicketId}
-          expanded={expanded}
-          onToggleExpanded={toggleExpanded}
-          onClose={closeTicket}
-          onTicketUpdated={afterOwnAction}
-        />
-      ) : (
-        <div className="hidden min-w-0 flex-1 items-center justify-center p-8 text-center lg:flex">
-          <p className="max-w-xs text-sm text-muted-foreground">Elegí un ticket de la bandeja para verlo acá.</p>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
