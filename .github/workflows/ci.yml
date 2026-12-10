@@ -1,0 +1,109 @@
+# CI del front: tests y build en cada PR a develop o main y en cada push a esas ramas; sdd-check
+# solo en los PR. Los tres jobs son los checks obligatorios de la branch protection de develop y main.
+# pnpm y Node se fijan a las mismas versiones que el Dockerfile (pnpm 9.15.0, node 20), así un
+# lockfile que pasa acá también pasa el `pnpm install --frozen-lockfile` del deploy.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # node:test levanta tests/*.test.cjs (transpilan src/lib con typescript, sin build previo).
+      - run: node --test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Sin NEXT_PUBLIC_API_URL, next.config.mjs y las páginas usan su default (localhost): alcanza para compilar.
+      - run: pnpm build
+
+  # sdd-check de cto-flow: corre `sdd.mjs check` completo sobre cada spec SDD que el PR toca
+  # (docs/specs/<feature>/sdd.json). Verifica lint, aprobación, hashes del texto aprobado, la matriz de
+  # evidencia (corre los tests en HEAD y en base_sha), el veredicto, la living spec y los risk paths.
+  # - Se mira el status de la spec solo a través del check: una spec abierta falla ("not closed"), así
+  #   que el PR no se puede mergear hasta que la spec se cierre; una cerrada tiene que pasar todo.
+  # - Corre sobre el commit de cabeza del PR, no sobre el merge commit: el veredicto está atado a la
+  #   huella del código (git ls-tree) que se registró al cerrar, y el merge commit trae además lo que
+  #   develop avanzó.
+  # - Solo las specs que toca el PR: las cerradas en PRs anteriores ya pasaron este check al mergearse.
+  # El checker es una copia de cto-flow 0.1.0 (marketplace cto-josu, commit 956b190) en tools/cto-flow/.
+  # Para actualizarlo, volver a copiar bin/sdd.mjs y bin/lib/sdd-*.mjs del plugin.
+  sdd-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # el check compara contra el commit de la aprobación, base_sha y la rama destino
+
+      - name: Specs SDD que toca el PR
+        id: specs
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          features=$(git diff --name-only "origin/$BASE_REF...HEAD" -- 'docs/specs/*/sdd.json' | cut -d/ -f3 | sort -u | tr '\n' ' ')
+          echo "Specs tocadas: ${features:-ninguna}"
+          echo "features=$features" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        if: steps.specs.outputs.features != ''
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        if: steps.specs.outputs.features != ''
+        with:
+          node-version: '20'
+          cache: pnpm
+      - name: Install deps
+        if: steps.specs.outputs.features != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: sdd-check
+        if: steps.specs.outputs.features != ''
+        env:
+          FEATURES: ${{ steps.specs.outputs.features }}
+        run: |
+          rc=0
+          for feature in $FEATURES; do
+            echo "== $feature"
+            node tools/cto-flow/bin/sdd.mjs check "$feature" || rc=1
+          done
+          exit $rc
