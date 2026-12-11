@@ -144,13 +144,13 @@ export const drill = {
   breached: (f: ResumenFilters) => drillHref(f, { slaOutcome: BREACHED_OUTCOMES }),
   /**
    * "<n> siguen abiertos": con un Estado elegido, ese estado (el Resumen contó solo esos); con "Todos", la vista
-   * Abiertos (Nuevo + En curso). Supuesto aceptado (decisión A): con "Todos" el backend también cuenta los En revisión
-   * vencidos, que Abiertos no lista; En revisión es un estado retirado (#43) y solo quedan tickets viejos.
-   * esperando-cliente: el backend también cuenta los vencidos en espera (TKWAIT-R12), que Abiertos tampoco lista,
-   * porque los contadores de la bandeja no los cuentan. Pregunta abierta para el dueño.
+   * «Abiertos y en espera» (Nuevo + En curso + Esperando al cliente), porque el backend también cuenta los vencidos
+   * en espera (TKWAIT-R12; decisión del dueño, esperando-cliente S10 3A). Supuesto aceptado (decisión A): con
+   * "Todos" el backend también cuenta los En revisión vencidos, que la vista no lista; En revisión es un estado
+   * retirado (#43) y solo quedan tickets viejos.
    */
   breachedOpen: (f: ResumenFilters) =>
-    drillHref(f, { status: f.status === 'all' ? 'ACTIVE' : f.status, slaOutcome: BREACHED_OUTCOMES }),
+    drillHref(f, { status: f.status === 'all' ? 'ACTIVE_OR_WAITING' : f.status, slaOutcome: BREACHED_OUTCOMES }),
   day: (f: ResumenFilters, day: string) => drillHref(f, { createdFrom: day, createdTo: day }),
   status: statusHref,
   client: (f: ResumenFilters, clientId: string) => drillHref(f, { clientId }),

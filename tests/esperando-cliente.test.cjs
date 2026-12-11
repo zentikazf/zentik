@@ -141,3 +141,49 @@ test("[TKWAIT-R12] el Resumen filtra «Esperando al cliente» y su número lleva
   assert.equal(i.statusTabs("WAITING_CLIENT", none).some((t) => t.value === "WAITING_CLIENT"), true);
   assert.deepEqual(i.emptyStateText("WAITING_CLIENT", false), { title: "No hay tickets esperando al cliente", hint: null });
 });
+
+// ─── Decisión del dueño S10 (ledger del backend, 2026-12-11) ────────────────
+
+test("[TKWAIT-R21] el portal muestra el cierre por inactividad con el dato sí/no del backend, sin el motivo", () => {
+  const m = machine();
+  assert.equal(m.isInactivityClose({ status: "CLOSED", closedByInactivity: true }), true);
+  assert.equal(m.portalStatusLabel({ status: "CLOSED", closedByInactivity: true }), "Cerrado por inactividad del cliente");
+  assert.equal(m.portalStatusLabel({ status: "CLOSED", closedByInactivity: false }), "Cancelado");
+  // como antes: sin el dato (backend viejo) un cancelado sigue diciendo Cancelado.
+  assert.equal(m.portalStatusLabel({ status: "CLOSED" }), "Cancelado");
+  // Reabierto: manda el estado.
+  assert.equal(m.isInactivityClose({ status: "OPEN", closedByInactivity: true }), false);
+});
+
+test("[S10 2A] el portal le dice al cliente «Esperando tu respuesta»; el equipo sigue viendo «Esperando al cliente»", () => {
+  const m = machine();
+  assert.equal(m.portalStatusLabel({ status: "WAITING_CLIENT" }), "Esperando tu respuesta");
+  assert.equal(m.PORTAL_STATUS_LABEL.WAITING_CLIENT, "Esperando tu respuesta");
+  assert.equal(m.STATUS_LABEL.WAITING_CLIENT, "Esperando al cliente");
+  assert.equal(m.portalStatusLabel({ status: "IN_PROGRESS" }), "En curso");
+});
+
+test("[S10 3A] «siguen abiertos» con Estado Todos lista Nuevo, En curso y En espera; la pestaña Abiertos no cambia", () => {
+  const s = summary();
+  const f = filters();
+  const i = inbox();
+  const period = "createdFrom=2026-11-01&createdTo=2026-11-30";
+  const all = s.parseResumenParams(new URLSearchParams(period), "2026-12-03");
+  const href = s.drill.breachedOpen(all);
+  const landed = f.parseFiltersFromSearchParams(new URLSearchParams(href.split("?")[1]));
+  assert.equal(landed.status, "ACTIVE_OR_WAITING");
+  assert.equal(f.buildBackendQuery(landed).status, "OPEN,IN_PROGRESS,WAITING_CLIENT");
+  assert.deepEqual(landed.slaOutcome, ["BREACHED_RESPONSE", "BREACHED_RESOLUTION", "BREACHED_BOTH"]);
+  // como antes: la pestaña Abiertos pide Nuevo + En curso.
+  const active = f.parseFiltersFromSearchParams(new URLSearchParams("status=ACTIVE"));
+  assert.equal(f.buildBackendQuery(active).status, "OPEN,IN_PROGRESS");
+  // Como "Todos" y "Abiertos": su pestaña aparece solo mientras está elegida, con el conteo de /stats.
+  const STATS = { OPEN: 1, IN_PROGRESS: 2, IN_REVIEW: 0, RESOLVED: 0, CLOSED: 0, WAITING_CLIENT: 4, TOTAL: 7 };
+  const tab = i.statusTabs("ACTIVE_OR_WAITING", STATS).find((t) => t.value === "ACTIVE_OR_WAITING");
+  assert.deepEqual(tab, { value: "ACTIVE_OR_WAITING", label: "Abiertos y en espera", count: 7 });
+  assert.equal(i.statusTabs("OPEN", STATS).some((t) => t.value === "ACTIVE_OR_WAITING"), false);
+  assert.deepEqual(i.emptyStateText("ACTIVE_OR_WAITING", false), {
+    title: "No hay tickets abiertos ni esperando al cliente",
+    hint: null,
+  });
+});

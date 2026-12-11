@@ -203,6 +203,7 @@ export function clearFilterChips(f: TicketsFilters): Partial<TicketsFilters> {
 const STATUS_TABS: { value: StatusTab; label: string }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'ACTIVE', label: 'Abiertos' },
+  { value: 'ACTIVE_OR_WAITING', label: 'Abiertos y en espera' },
   { value: 'OPEN', label: 'Nuevo' },
   { value: 'IN_PROGRESS', label: 'En curso' },
   { value: 'WAITING_CLIENT', label: 'Esperando al cliente' },
@@ -213,8 +214,8 @@ const STATUS_TABS: { value: StatusTab; label: string }[] = [
 
 /**
  * Pestañas visibles con su conteo de `/stats` (`null` mientras carga). "Todos" (a donde llegan los enlaces del
- * Resumen) y "Abiertos" (Nuevo + En curso) aparecen solo mientras están activas; "Esperando al cliente" y "En
- * revisión" (tombstone) también si tienen tickets.
+ * Resumen), "Abiertos" (Nuevo + En curso) y "Abiertos y en espera" (la abre "siguen abiertos" del Resumen)
+ * aparecen solo mientras están activas; "Esperando al cliente" y "En revisión" (tombstone) también si tienen tickets.
  */
 export function statusTabs(
   active: StatusTab,
@@ -223,11 +224,12 @@ export function statusTabs(
   const count = (tab: StatusTab): number | null => {
     if (!stats) return null;
     if (tab === 'ACTIVE') return stats.OPEN + stats.IN_PROGRESS;
+    if (tab === 'ACTIVE_OR_WAITING') return stats.OPEN + stats.IN_PROGRESS + stats.WAITING_CLIENT;
     if (tab === 'all') return stats.TOTAL;
     return stats[tab];
   };
   return STATUS_TABS.filter((t) => {
-    if (t.value === 'all' || t.value === 'ACTIVE') return active === t.value;
+    if (t.value === 'all' || t.value === 'ACTIVE' || t.value === 'ACTIVE_OR_WAITING') return active === t.value;
     if (t.value === 'IN_REVIEW' || t.value === 'WAITING_CLIENT') return (stats?.[t.value] ?? 0) > 0 || active === t.value;
     return true;
   }).map((t) => ({ ...t, count: count(t.value) }));
@@ -463,6 +465,7 @@ const EMPTY_BY_TAB: Record<StatusTab, string> = {
   CLOSED: 'No hay tickets cancelados',
   WAITING_CLIENT: 'No hay tickets esperando al cliente',
   ACTIVE: 'No hay tickets abiertos',
+  ACTIVE_OR_WAITING: 'No hay tickets abiertos ni esperando al cliente',
   all: 'No hay tickets de soporte aún',
 };
 

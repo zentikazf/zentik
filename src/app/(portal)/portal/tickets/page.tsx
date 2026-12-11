@@ -21,8 +21,8 @@ import {
   type PortalBusinessHours,
   type PortalProjectOption,
 } from '@/components/portal/create-ticket-modal';
-import { STATUS_BADGE, STATUS_DOT, STATUS_LABEL, ticketStatusLabel } from '@/components/tickets/ticket-status-machine';
-import type { TicketCloseReason, TicketStatus } from '@/types/ticket.types';
+import { PORTAL_STATUS_LABEL, STATUS_BADGE, STATUS_DOT, portalStatusLabel } from '@/components/tickets/ticket-status-machine';
+import type { TicketStatus } from '@/types/ticket.types';
 
 const CATEGORY_CONFIG: Record<string, { label: string; color: string }> = {
  SUPPORT_REQUEST: { label: 'Soporte', color: 'bg-warning/10 text-warning' },
@@ -34,14 +34,14 @@ const CATEGORY_CONFIG: Record<string, { label: string; color: string }> = {
 // (Nuevos/En curso/Resueltos) + Todos. «En revisión» se retiró del ciclo (los
 // históricos quedan accesibles bajo Todos); una cancelación aparece bajo Todos
 // con badge «Cancelado». Etiquetas alineadas con la fuente única STATUS_LABEL.
-// esperando-cliente: «Esperando al cliente» tiene su tab: son los tickets que esperan una respuesta del cliente.
+// esperando-cliente: «Esperando tu respuesta» tiene su tab: son los tickets que esperan una respuesta del cliente (S10 2A).
 type StatusTab = 'all' | 'OPEN' | 'IN_PROGRESS' | 'WAITING_CLIENT' | 'IN_REVIEW' | 'RESOLVED';
 
 const tabConfig: { value: StatusTab; label: string; dotColor: string }[] = [
  { value: 'all', label: 'Todos', dotColor: '' },
  { value: 'OPEN', label: 'Nuevos', dotColor: STATUS_DOT.OPEN },
  { value: 'IN_PROGRESS', label: 'En curso', dotColor: STATUS_DOT.IN_PROGRESS },
- { value: 'WAITING_CLIENT', label: STATUS_LABEL.WAITING_CLIENT, dotColor: STATUS_DOT.WAITING_CLIENT },
+ { value: 'WAITING_CLIENT', label: PORTAL_STATUS_LABEL.WAITING_CLIENT, dotColor: STATUS_DOT.WAITING_CLIENT },
  { value: 'RESOLVED', label: 'Resueltos', dotColor: STATUS_DOT.RESOLVED },
 ];
 
@@ -58,9 +58,8 @@ interface TicketItem {
  task?: { id: string; status: string } | null;
  channel?: { id: string; _count?: { messages: number } } | null;
  createdByUser?: { id: string; name: string } | null;
- // esperando-cliente: distingue el cierre por inactividad. Hoy el `select` del portal no lo devuelve: sin él, el
- // ticket se ve «Cancelado».
- closeReason?: TicketCloseReason | null;
+ // esperando-cliente: el backend avisa el cierre por inactividad sin mandar el motivo (TKWAIT-R21).
+ closedByInactivity?: boolean;
 }
 
 const DEFAULT_PAGE_SIZE = 15;
@@ -217,7 +216,7 @@ export default function PortalTicketsPage() {
 
  const renderTicketCard = (ticket: TicketItem) => {
  const status = ticket.status as TicketStatus;
- const statusLabel = ticketStatusLabel({ status, closeReason: ticket.closeReason }) || STATUS_LABEL.OPEN;
+ const statusLabel = portalStatusLabel({ status, closedByInactivity: ticket.closedByInactivity }) || PORTAL_STATUS_LABEL.OPEN;
  const statusBadge = STATUS_BADGE[status] || STATUS_BADGE.OPEN;
  const statusDot = STATUS_DOT[status] || STATUS_DOT.OPEN;
  const catConf = CATEGORY_CONFIG[ticket.category] || CATEGORY_CONFIG.SUPPORT_REQUEST;

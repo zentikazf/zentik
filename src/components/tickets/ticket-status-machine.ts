@@ -48,17 +48,31 @@ export const STATUS_ORDER: TicketStatus[] = [
 /** Cómo se muestra un cierre por inactividad (término de la spec esperando-cliente). */
 export const INACTIVITY_CLOSE_LABEL = 'Cerrado por inactividad del cliente';
 
+/** Lo que hace falta para saber si un ticket se cerró por inactividad: el staff recibe `closeReason`, el portal solo `closedByInactivity` (TKWAIT-R21). */
+type CloseShape = { closeReason?: TicketCloseReason | string | null; closedByInactivity?: boolean };
+
 /**
  * ¿Lo cerró el job por inactividad del cliente (TKWAIT-R8)? Mira también el estado: reabrir un ticket no borra
  * su `closeReason`.
  */
-export function isInactivityClose(t: { status: string; closeReason?: TicketCloseReason | string | null }): boolean {
-  return t.status === 'CLOSED' && t.closeReason === 'CLIENT_INACTIVITY';
+export function isInactivityClose(t: { status: string } & CloseShape): boolean {
+  return t.status === 'CLOSED' && (t.closeReason === 'CLIENT_INACTIVITY' || t.closedByInactivity === true);
 }
 
 /** La etiqueta del estado de un ticket: la de `STATUS_LABEL`, salvo el cierre por inactividad. */
-export function ticketStatusLabel(t: { status: TicketStatus; closeReason?: TicketCloseReason | null }): string {
+export function ticketStatusLabel(t: { status: TicketStatus } & CloseShape): string {
   return isInactivityClose(t) ? INACTIVITY_CLOSE_LABEL : STATUS_LABEL[t.status];
+}
+
+/** El portal le habla al cliente: la espera es "Esperando tu respuesta" (esperando-cliente S10 2A). */
+export const PORTAL_STATUS_LABEL: Record<TicketStatus, string> = {
+  ...STATUS_LABEL,
+  WAITING_CLIENT: 'Esperando tu respuesta',
+};
+
+/** La etiqueta del estado en el portal: la de `PORTAL_STATUS_LABEL`, salvo el cierre por inactividad. */
+export function portalStatusLabel(t: { status: TicketStatus } & CloseShape): string {
+  return isInactivityClose(t) ? INACTIVITY_CLOSE_LABEL : PORTAL_STATUS_LABEL[t.status];
 }
 
 /**

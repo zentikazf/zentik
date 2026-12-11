@@ -16,8 +16,8 @@ import { getInitials, cn } from '@/lib/utils';
 import { criticalityStyle } from '@/lib/criticality';
 import { SameTopicDialog } from '@/components/tickets/same-topic-dialog';
 import { ChatImage } from '@/components/tickets/chat-image';
-import { STATUS_BADGE, isInactivityClose, ticketStatusLabel } from '@/components/tickets/ticket-status-machine';
-import type { TicketCloseReason, TicketStatus } from '@/types/ticket.types';
+import { STATUS_BADGE, isInactivityClose, portalStatusLabel } from '@/components/tickets/ticket-status-machine';
+import type { TicketStatus } from '@/types/ticket.types';
 
 interface TicketDetail {
  id: string;
@@ -42,9 +42,8 @@ interface TicketDetail {
  slaPolicy?: { id: string; name: string } | null;
  responseDeadline?: string | null;
  resolutionDeadline?: string | null;
- // esperando-cliente: distingue el cierre por inactividad (TKWAIT-R8). Hoy el `select` del portal no lo devuelve:
- // sin él, el ticket se ve «Cancelado».
- closeReason?: TicketCloseReason | null;
+ // esperando-cliente: el backend avisa el cierre por inactividad sin mandar el motivo (TKWAIT-R21).
+ closedByInactivity?: boolean;
 }
 
 interface ChatMessage {
@@ -265,7 +264,7 @@ export default function PortalTicketDetailPage() {
  // #43: etiquetas/colores desde la fuente única. Terminal para el cliente =
  // RESOLVED (resuelto) o CLOSED (cancelado): chat read-only + banner + CTA.
  const statusKey = ticket.status as TicketStatus;
- const statusLabel = ticketStatusLabel({ status: statusKey, closeReason: ticket.closeReason }) ?? ticket.status;
+ const statusLabel = portalStatusLabel({ status: statusKey, closedByInactivity: ticket.closedByInactivity }) ?? ticket.status;
  const statusBadgeClass = STATUS_BADGE[statusKey] ?? STATUS_BADGE.OPEN;
  const isResolved = ticket.status === 'RESOLVED';
  // esperando-cliente: el cierre por inactividad es CLOSED con su propio aviso (TKWAIT-R8/R9/R10).

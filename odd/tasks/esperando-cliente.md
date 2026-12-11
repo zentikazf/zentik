@@ -20,6 +20,9 @@ Approved IDs, quoted verbatim from `zentik-backend/docs/specs/esperando-cliente/
 - **TKWAIT-R11**: "The system SHALL exclude tickets closed for client inactivity from the SLA counts (with SLA, on time, breached) of `GET /organizations/:orgId/tickets/summary` and report how many there are in a separate `closedByInactivity` count."
 - **TKWAIT-R12**: "The system SHALL count tickets in WAITING_CLIENT under `byStatus.WAITING_CLIENT` of `GET /organizations/:orgId/tickets/summary` and treat them as open tickets for `breachedOpen`."
 - Terms (informative block of requirements.md, verbatim): "**Cerrado por inactividad**: estado `CLOSED` con `closeReason = CLIENT_INACTIVITY`. En pantalla se muestra como "Cerrado por inactividad del cliente"." and "**Espera**: el tiempo que un ticket pasa en `WAITING_CLIENT` ("Esperando al cliente"). Empieza cuando el ticket entra en ese estado y termina cuando sale."
+- **S10** (owner decision, backend ledger S10, 2026-12-11, verbatim): "Si acepto, implementalo". Options accepted, as sent: 1A "el backend le manda solo un dato de sí/no, "cerrado por inactividad". No expone los otros motivos de cancelación, que hoy son internos."; 2A "Esperando tu respuesta"; 3A "se quedan en su pestaña, y el link "siguen abiertos" del Resumen pasa a incluirlos."; 4A "agregarlos." (dashboard breakdown).
+- **TKWAIT-R21** (added to the backend spec 907a23c; waits for the owner's new approval): "The system SHALL return, on each ticket of `GET /portal/tickets` and of `GET /portal/tickets/:ticketId`, a boolean `closedByInactivity` that is true only when the ticket's status is CLOSED and its close reason is CLIENT_INACTIVITY, without returning `closeReason`."
+- **TKWAIT-R22** (same): "The system SHALL count tickets in WAITING_CLIENT under `byCategory.<category>.byStatus.WAITING_CLIENT` of `GET /organizations/:orgId/dashboard/tickets-breakdown`."
 
 R3, R7 and R9 need no front code: the backend records the first response and sends the notices; the front shows notifications as today.
 
@@ -27,12 +30,13 @@ R3, R7 and R9 need no front code: the backend records the first response and sen
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | R1, R2, R5, R8 | inline | done (uncommitted) | `ticket.types.ts`, `ticket-status-machine.ts` (labels, dot, badge, order, `ALLOWED`, `SELECTABLE_STATUSES`, `canCancel`, `isInactivityClose`, `ticketStatusLabel`), `soporte-atoms.tsx` (color, icon, `StatusChip` with `closeReason`), `KANBAN_MATCHES` |
-| T2 | R1, R2, R5, R8 | inline | done (uncommitted) | the existing status Select and "Cancelar ticket" offer the wait through the machine; wider Select in `ticket-pane.tsx`; inactivity banners in `ticket-ficha.tsx` and `ticket-side-panel.tsx`; inactivity label in the row, pane, side panel and legacy badges |
-| T3 | R4, R12 | inline | done (uncommitted) | `StatusTab` + `VALID_TABS`, `statusTabs`, `EMPTY_BY_TAB`, legacy tabs, paused SLA card (`waitingSince`) |
-| T4 | R6, R8 | inline | done (uncommitted) | `describeEvent` moved to `src/lib/ticket-event-text.ts` (pure, tested); client-reply suffix and inactivity-close label |
-| T5 | R6, R9, R10 | inline | done (uncommitted) | portal list tab and label; detail: waiting banner, inactivity banner, re-read after a reply in the wait or a `TICKET_RESOLVED_READ_ONLY` send |
-| T6 | R11, R12 | inline | done (uncommitted) | `TicketsSummary` (`closedByInactivity`, `byStatus: Record<TicketStatus, number>`), "Cerrados por inactividad" card, strip and Estado select |
+| T1 | R1, R2, R5, R8 | inline | done (7e0afcb) | `ticket.types.ts`, `ticket-status-machine.ts` (labels, dot, badge, order, `ALLOWED`, `SELECTABLE_STATUSES`, `canCancel`, `isInactivityClose`, `ticketStatusLabel`), `soporte-atoms.tsx` (color, icon, `StatusChip` with `closeReason`), `KANBAN_MATCHES` |
+| T2 | R1, R2, R5, R8 | inline | done (7e0afcb) | the existing status Select and "Cancelar ticket" offer the wait through the machine; wider Select in `ticket-pane.tsx`; inactivity banners in `ticket-ficha.tsx` and `ticket-side-panel.tsx`; inactivity label in the row, pane, side panel and legacy badges |
+| T3 | R4, R12 | inline | done (7e0afcb) | `StatusTab` + `VALID_TABS`, `statusTabs`, `EMPTY_BY_TAB`, legacy tabs, paused SLA card (`waitingSince`) |
+| T4 | R6, R8 | inline | done (7e0afcb) | `describeEvent` moved to `src/lib/ticket-event-text.ts` (pure, tested); client-reply suffix and inactivity-close label |
+| T5 | R6, R9, R10 | inline | done (7e0afcb) | portal list tab and label; detail: waiting banner, inactivity banner, re-read after a reply in the wait or a `TICKET_RESOLVED_READ_ONLY` send |
+| T6 | R11, R12 | inline | done (7e0afcb) | `TicketsSummary` (`closedByInactivity`, `byStatus: Record<TicketStatus, number>`), "Cerrados por inactividad" card, strip and Estado select |
+| T7 | S10, R21, R22 | inline | done (next commit after 7e0afcb) | portal: `portalStatusLabel` / `PORTAL_STATUS_LABEL` ("Esperando tu respuesta"), reads `closedByInactivity`; inbox view `ACTIVE_OR_WAITING` ("Abiertos y en espera", shown only while selected) for the Resumen "siguen abiertos" link; dashboard modal WAITING_CLIENT card |
 
 ## Log
 
@@ -47,3 +51,10 @@ R3, R7 and R9 need no front code: the backend records the first response and sen
   - `pnpm build`: compiled, types checked, 52/52 pages generated; it then fails at the `output: 'standalone'` copy with `EPERM: operation not permitted, symlink` (Windows without symlink rights, environmental). CI builds on Linux.
   - No test for R9, R10 and R11: portal banners, the re-read and the Resumen card are markup; the typecheck covers their fields.
 - L5: open questions for the owner. See the writer report; the main one is that the portal selects lack `closeReason`, so the portal shows "Cancelado" for an inactivity close until the backend adds it.
+- L6 (2026-12-11, owner, verbatim): "Si acepto, implementalo y cuanto falta para terminar tus tareas?! dime lo que ya hiciste y que trata cada una así un resumen por favor". T7 written inline.
+  - 1A: `isInactivityClose` also reads `closedByInactivity`; the portal list and detail read that field instead of `closeReason`. Until the backend ships R21 the field is absent and the portal still says "Cancelado".
+  - 2A: `PORTAL_STATUS_LABEL` / `portalStatusLabel`: only the portal says "Esperando tu respuesta"; staff screens keep "Esperando al cliente".
+  - 3A: the "siguen abiertos" link with Estado "Todos" opens `ACTIVE_OR_WAITING` (OPEN,IN_PROGRESS,WAITING_CLIENT). Its tab shows only while selected, like "Todos" and "Abiertos"; the "Abiertos" tab is unchanged. Two support-summary tests that pinned the old link were updated on purpose.
+  - 4A: the dashboard modal shows a WAITING_CLIENT card (5 columns); with a backend without R22 the card is skipped instead of crashing.
+  - Evidence: RED 5 failures (3 new tests + the 2 updated link tests) before the code; GREEN `node --test` 144/144, `pnpm exec tsc --noEmit` 0 errors. Screens not checked visually (they need the backend running).
+

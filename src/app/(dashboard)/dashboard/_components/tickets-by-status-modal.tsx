@@ -50,6 +50,8 @@ const STATUSES: {
 }[] = [
   { key: 'OPEN',        label: STATUS_LABEL.OPEN,        dot: 'bg-info',    accent: 'text-info' },
   { key: 'IN_PROGRESS', label: STATUS_LABEL.IN_PROGRESS, dot: 'bg-warning', accent: 'text-warning' },
+  // esperando-cliente S10 4A (TKWAIT-R22): la espera pausa el SLA, de ahí el tono apagado.
+  { key: 'WAITING_CLIENT', label: STATUS_LABEL.WAITING_CLIENT, dot: 'bg-muted-foreground', accent: 'text-muted-foreground' },
   { key: 'IN_REVIEW',   label: STATUS_LABEL.IN_REVIEW,   dot: 'bg-primary', accent: 'text-primary' },
   { key: 'RESOLVED',    label: STATUS_LABEL.RESOLVED,    dot: 'bg-success', accent: 'text-success' },
 ];
@@ -132,8 +134,9 @@ export function TicketsByStatusModal({
             </p>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {STATUSES.map(({ key, label, dot, accent }) => {
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Un backend anterior a TKWAIT-R22 no manda WAITING_CLIENT: esa tarjeta no se muestra. */}
+            {STATUSES.filter(({ key }) => block.byStatus[key]).map(({ key, label, dot, accent }) => {
               const bucket = block.byStatus[key];
               return (
                 <div

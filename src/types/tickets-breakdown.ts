@@ -12,6 +12,7 @@
 export type TicketStatusActive =
   | 'OPEN'
   | 'IN_PROGRESS'
+  | 'WAITING_CLIENT' // esperando-cliente (TKWAIT-R22)
   | 'IN_REVIEW'
   | 'RESOLVED';
 
