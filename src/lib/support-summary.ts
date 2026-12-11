@@ -27,7 +27,7 @@ export type ResumenFilters = TicketsFilters & { createdFrom: string; createdTo: 
 const DEFAULT_PRESET = '30d' satisfies PeriodPreset;
 
 /** Opciones del select "Estado". Sin `status` en la URL es "Todos". */
-const RESUMEN_STATUSES: StatusTab[] = ['all', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+const RESUMEN_STATUSES: StatusTab[] = ['all', 'OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'RESOLVED', 'CLOSED'];
 
 // ─── SLA del Resumen ────────────────────────────────────────────────────────
 
@@ -146,6 +146,8 @@ export const drill = {
    * "<n> siguen abiertos": con un Estado elegido, ese estado (el Resumen contó solo esos); con "Todos", la vista
    * Abiertos (Nuevo + En curso). Supuesto aceptado (decisión A): con "Todos" el backend también cuenta los En revisión
    * vencidos, que Abiertos no lista; En revisión es un estado retirado (#43) y solo quedan tickets viejos.
+   * esperando-cliente: el backend también cuenta los vencidos en espera (TKWAIT-R12), que Abiertos tampoco lista,
+   * porque los contadores de la bandeja no los cuentan. Pregunta abierta para el dueño.
    */
   breachedOpen: (f: ResumenFilters) =>
     drillHref(f, { status: f.status === 'all' ? 'ACTIVE' : f.status, slaOutcome: BREACHED_OUTCOMES }),

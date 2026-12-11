@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ChevronLeft, Send, Paperclip, Ticket, CheckCircle2, Clock, AlertCircle, MessageSquare, FileText, Download, X, Loader2 } from 'lucide-react';
+import { ChevronLeft, Send, Paperclip, Ticket, CheckCircle2, Clock, AlertCircle, MessageSquare, FileText, Download, X, Loader2, Hourglass } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -16,8 +16,8 @@ import { getInitials, cn } from '@/lib/utils';
 import { criticalityStyle } from '@/lib/criticality';
 import { SameTopicDialog } from '@/components/tickets/same-topic-dialog';
 import { ChatImage } from '@/components/tickets/chat-image';
-import { STATUS_BADGE, STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
-import type { TicketStatus } from '@/types/ticket.types';
+import { STATUS_BADGE, isInactivityClose, ticketStatusLabel } from '@/components/tickets/ticket-status-machine';
+import type { TicketCloseReason, TicketStatus } from '@/types/ticket.types';
 
 interface TicketDetail {
  id: string;
@@ -42,6 +42,9 @@ interface TicketDetail {
  slaPolicy?: { id: string; name: string } | null;
  responseDeadline?: string | null;
  resolutionDeadline?: string | null;
+ // esperando-cliente: distingue el cierre por inactividad (TKWAIT-R8). Hoy el `select` del portal no lo devuelve:
+ // sin él, el ticket se ve «Cancelado».
+ closeReason?: TicketCloseReason | null;
 }
 
 interface ChatMessage {
@@ -124,6 +127,17 @@ export default function PortalTicketDetailPage() {
  }
  };
 
+ // esperando-cliente: el estado cambia en el backend sin evento en esta pantalla. Al responder en la espera
+ // (TKWAIT-R6) o si el envío choca con un ticket ya cerrado (TKWAIT-R10), se relee para mostrar el estado nuevo.
+ const refreshTicket = async () => {
+ try {
+ const res = await api.get<any>(`/portal/tickets/${ticketId}`);
+ setTicket(res.data);
+ } catch {
+ // Queda el estado anterior; recargar la página lo corrige.
+ }
+ };
+
  const loadMessages = async (channelId: string) => {
  try {
  const res = await api.get<any>(`/channels/${channelId}/messages?limit=100`);
@@ -195,7 +209,9 @@ export default function PortalTicketDetailPage() {
  pending.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
  setPending([]);
  setMessageText('');
+ if (ticket.status === 'WAITING_CLIENT') void refreshTicket();
  } catch (err) {
+ if (err instanceof ApiError && err.code === 'TICKET_RESOLVED_READ_ONLY') void refreshTicket();
  toast.error('Error', err instanceof ApiError ? err.message : 'Error al enviar el mensaje');
  } finally {
  setSending(false);
@@ -249,11 +265,14 @@ export default function PortalTicketDetailPage() {
  // #43: etiquetas/colores desde la fuente única. Terminal para el cliente =
  // RESOLVED (resuelto) o CLOSED (cancelado): chat read-only + banner + CTA.
  const statusKey = ticket.status as TicketStatus;
- const statusLabel = STATUS_LABEL[statusKey] ?? ticket.status;
+ const statusLabel = ticketStatusLabel({ status: statusKey, closeReason: ticket.closeReason }) ?? ticket.status;
  const statusBadgeClass = STATUS_BADGE[statusKey] ?? STATUS_BADGE.OPEN;
  const isResolved = ticket.status === 'RESOLVED';
- const isCancelled = ticket.status === 'CLOSED';
- const isReadOnly = isResolved || isCancelled;
+ // esperando-cliente: el cierre por inactividad es CLOSED con su propio aviso (TKWAIT-R8/R9/R10).
+ const isInactivityClosed = isInactivityClose(ticket);
+ const isCancelled = ticket.status === 'CLOSED' && !isInactivityClosed;
+ const isWaiting = ticket.status === 'WAITING_CLIENT';
+ const isReadOnly = isResolved || ticket.status === 'CLOSED';
 
  // #42 Fase 2.1 — antes se pintaba el enum viejo `category` ("Soporte"/"Desarrollo")
  // con un mapa hardcodeado que ya no representa nada. Ahora se muestran los datos
@@ -330,6 +349,46 @@ export default function PortalTicketDetailPage() {
  </div>
  <Button
  size="sm"
+ className="rounded-full shrink-0 self-start sm:self-auto"
+ onClick={() => setShowSameTopic(true)}
+ >
+ Crear nueva consulta
+ </Button>
+ </div>
+ </div>
+ )}
+
+ {/* esperando-cliente: el equipo pidió datos y espera la respuesta del cliente (TKWAIT-R6, R8). */}
+ {isWaiting && (
+ <div className="bg-primary/10 border border-primary/30 rounded-xl p-5" role="status">
+ <div className="flex items-start gap-2.5">
+ <Hourglass className="h-5 w-5 text-primary shrink-0 mt-0.5"/>
+ <div>
+ <h2 className="text-sm font-semibold text-foreground">El equipo espera tu respuesta</h2>
+ <p className="text-xs text-muted-foreground mt-0.5">
+ Respondé en el chat para que el equipo retome tu ticket. Si no hay respuesta en 5 días hábiles, el ticket se cierra automáticamente.
+ </p>
+ </div>
+ </div>
+ </div>
+ )}
+
+ {/* esperando-cliente: cerrado por inactividad del cliente (TKWAIT-R8, R9). El texto es el del aviso de cierre. */}
+ {isInactivityClosed && (
+ <div className="bg-muted/40 border border-border rounded-xl p-5">
+ <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+ <div className="flex items-start gap-2.5">
+ <Hourglass className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5"/>
+ <div>
+ <h2 className="text-sm font-semibold text-foreground">Cerramos tu ticket por falta de respuesta</h2>
+ <p className="text-xs text-muted-foreground mt-0.5">
+ Si todavía necesitás ayuda, abrí un nuevo ticket desde el portal.
+ </p>
+ </div>
+ </div>
+ <Button
+ size="sm"
+ variant="outline"
  className="rounded-full shrink-0 self-start sm:self-auto"
  onClick={() => setShowSameTopic(true)}
  >
@@ -572,7 +631,7 @@ export default function PortalTicketDetailPage() {
  value={messageText}
  onChange={(e) => setMessageText(e.target.value)}
  onPaste={handlePaste}
- placeholder={isReadOnly ? (isCancelled ? 'Ticket cancelado — chat de solo lectura' : 'Ticket resuelto — chat de solo lectura') : 'Escribe un mensaje o pega una imagen...'}
+ placeholder={isReadOnly ? (isResolved ? 'Ticket resuelto — chat de solo lectura' : isCancelled ? 'Ticket cancelado — chat de solo lectura' : 'Ticket cerrado — chat de solo lectura') : 'Escribe un mensaje o pega una imagen...'}
  disabled={sending || isReadOnly}
  className="flex-1 rounded-full border border-border bg-muted px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
  />

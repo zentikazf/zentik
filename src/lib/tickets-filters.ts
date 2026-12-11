@@ -12,7 +12,17 @@ import type { TicketStatus } from '@/types/ticket.types';
 // ahora es un estado vivo). IN_REVIEW sigue en el set para poder filtrar los
 // tickets históricos que quedaron en ese estado retirado.
 // #80 D2: ACTIVE es la vista «Abiertos» (Nuevo + En curso), la de los contadores.
-export type StatusTab = 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED' | 'ACTIVE' | 'all';
+// esperando-cliente: WAITING_CLIENT tiene su pestaña; no entra en «Abiertos» porque los contadores del backend
+// (`COUNTERS_STATUSES`) tampoco lo cuentan.
+export type StatusTab =
+  | 'OPEN'
+  | 'IN_PROGRESS'
+  | 'IN_REVIEW'
+  | 'RESOLVED'
+  | 'CLOSED'
+  | 'WAITING_CLIENT'
+  | 'ACTIVE'
+  | 'all';
 
 /** #80 R6.2: sin asignar (sin tarea, o con tarea sin asignados) o asignado. */
 export type AssignmentFilter = 'UNASSIGNED' | 'ASSIGNED';
@@ -59,7 +69,7 @@ export interface TicketsFilters {
 
 // ─── Constantes ───────────────────────────────────────────────────────────
 
-const VALID_TABS: StatusTab[] = ['OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'RESOLVED', 'CLOSED', 'ACTIVE', 'all'];
+const VALID_TABS: StatusTab[] = ['OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'RESOLVED', 'CLOSED', 'WAITING_CLIENT', 'ACTIVE', 'all'];
 const VALID_ASSIGNMENTS: AssignmentFilter[] = ['UNASSIGNED', 'ASSIGNED'];
 
 /** #80 D2: lo que pide la vista «Abiertos» al backend (`status` acepta varios valores, R6.1). */

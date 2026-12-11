@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { toBusinessDateTimeInput } from '@/lib/business-time';
 import { ticketService } from '@/services/ticket.service';
-import { describeEvent, SOURCE_LABEL } from '@/components/tickets/ticket-event-timeline';
+import { SOURCE_LABEL } from '@/components/tickets/ticket-event-timeline';
+import { describeEvent } from '@/lib/ticket-event-text';
 import type { TicketEvent } from '@/types/ticket.types';
 
 /** Eventos del ticket, el más reciente arriba (`ticket-events.service.ts`). `refreshKey` los vuelve a pedir. */

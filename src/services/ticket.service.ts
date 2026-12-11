@@ -10,6 +10,7 @@ import type {
   TicketEvent,
   TicketsListResponse,
   TicketStats,
+  TicketStatus,
   TicketCounters,
   UpdateTicketInput,
   ListTicketsQuery,
@@ -25,12 +26,13 @@ export interface TicketsSummary {
     messages: number; // mensajes en los canales de estos tickets
     withSla: number; // con plazo de respuesta o de resolución
     breached: number; // con SLA y algún plazo vencido (lo marca el cron de SLA)
-    breachedOpen: number; // vencidos que siguen abiertos (OPEN, IN_PROGRESS, IN_REVIEW)
+    breachedOpen: number; // vencidos que siguen abiertos (OPEN, IN_PROGRESS, IN_REVIEW, WAITING_CLIENT)
     onTime: number; // withSla - breached
     firstResponseMedianMinutes: number | null; // mediana de (primera respuesta - alta), reloj de pared
     resolutionMedianMinutes: number | null; // mediana de (resuelto - alta) de los RESOLVED con fecha
+    closedByInactivity: number; // cerrados por inactividad del cliente: fuera de withSla, onTime y breached (TKWAIT-R11)
   };
-  byStatus: { OPEN: number; IN_PROGRESS: number; IN_REVIEW: number; RESOLVED: number; CLOSED: number };
+  byStatus: Record<TicketStatus, number>; // WAITING_CLIENT incluido (TKWAIT-R12)
   byDay: { day: string; created: number; resolved: number; breached: number }[]; // cada día del período, con ceros
   byClient: { clientId: string; name: string; count: number }[]; // todos los clientes, count desc, nombre asc
   byAssignee: {

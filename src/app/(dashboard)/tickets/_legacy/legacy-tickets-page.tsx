@@ -56,7 +56,7 @@ import { TicketsPagination } from '@/components/tickets/tickets-pagination';
 import { OnnixSyncButton } from '@/components/tickets/onnix-sync-button';
 import { SlaBadge } from '@/components/tickets/ticket-resolved-badges';
 import { CriticalityBadge } from '@/components/tickets/criticality-badge';
-import { STATUS_BADGE, STATUS_LABEL, KANBAN_STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
+import { STATUS_BADGE, STATUS_DOT, KANBAN_STATUS_LABEL, ticketStatusLabel } from '@/components/tickets/ticket-status-machine';
 import {
   useTicketsFilters,
   buildBackendQuery,
@@ -87,6 +87,8 @@ interface CategoryConfig {
 const tabConfig: { value: StatusTab; label: string; icon: React.ElementType; dotColor: string }[] = [
   { value: 'OPEN', label: 'Nuevo', icon: CircleDot, dotColor: 'bg-destructive' },
   { value: 'IN_PROGRESS', label: 'En curso', icon: Loader2, dotColor: 'bg-warning' },
+  // esperando-cliente: se muestra si tiene tickets o está activo (ver visibleTabs).
+  { value: 'WAITING_CLIENT', label: 'Esperando al cliente', icon: Clock, dotColor: STATUS_DOT.WAITING_CLIENT },
   { value: 'IN_REVIEW', label: 'En revisión', icon: Eye, dotColor: 'bg-info' },
   { value: 'RESOLVED', label: 'Resuelto', icon: CheckCircle2, dotColor: 'bg-success' },
   { value: 'CLOSED', label: 'Cancelados', icon: XCircle, dotColor: 'bg-muted-foreground' },
@@ -578,6 +580,7 @@ export default function TicketsPage() {
       IN_REVIEW: stats?.IN_REVIEW ?? 0,
       RESOLVED: stats?.RESOLVED ?? 0,
       CLOSED: stats?.CLOSED ?? 0,
+      WAITING_CLIENT: stats?.WAITING_CLIENT ?? 0,
       all: stats?.TOTAL ?? 0,
     };
   }, [stats]);
@@ -588,10 +591,10 @@ export default function TicketsPage() {
   // es el tab activo, para no dejarlo "huérfano" si su último ticket se drena.
   const visibleTabs = useMemo(() => {
     return tabConfig.filter((t) => {
-      if (t.value === 'IN_REVIEW') return counts.IN_REVIEW > 0 || activeTab === 'IN_REVIEW';
+      if (t.value === 'IN_REVIEW' || t.value === 'WAITING_CLIENT') return counts[t.value] > 0 || activeTab === t.value;
       return true;
     });
-  }, [counts.IN_REVIEW, activeTab]);
+  }, [counts, activeTab]);
 
   // Filtros del toolbar simple (criticality basico, category basico) usan
   // el primer item del array si esta seteado, para mantener compatibilidad
@@ -688,7 +691,7 @@ export default function TicketsPage() {
                     </span>
                   )}
                   {isResolvedTab && <SlaBadge ticket={ticket} />}
-                  <Badge className={cn(status, 'text-[10px]')}>{STATUS_LABEL[ticket.status]}</Badge>
+                  <Badge className={cn(status, 'text-[10px]')}>{ticketStatusLabel(ticket)}</Badge>
                 </div>
               </div>
 

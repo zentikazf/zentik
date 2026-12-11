@@ -61,13 +61,13 @@ function Kpi({ label, value, foot, href }: { label: string; value: string; foot?
   );
 }
 
-/** Los seis indicadores del período. */
+/** Los siete indicadores del período. */
 export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; filters: ResumenFilters }) {
   const t = summary.totals;
   const preset = detectPreset(filters.createdFrom, filters.createdTo, businessDayKey());
   const delta = deltaLabel(t, preset, filters.createdFrom);
   return (
-    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
       <Kpi label="Ingresados" value={formatCount(t.created)} foot={delta} href={drill.created(filters)} />
       <Kpi
         label="Resueltos"
@@ -106,15 +106,26 @@ export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; fil
           )}
         </span>
       </div>
+      {/* esperando-cliente (TKWAIT-R11): fuera de "En plazo" y "Vencidos". Sin enlace: la bandeja no filtra por
+          motivo de cierre, y "Cancelados" lista también las otras cancelaciones. */}
+      <Kpi
+        label="Cerrados por inactividad"
+        value={formatCount(t.closedByInactivity)}
+        foot="el cliente no respondió · fuera del SLA"
+      />
     </section>
   );
 }
 
-const STRIP: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+const STRIP: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'RESOLVED', 'CLOSED'];
 
-/** Nuevo / En curso / Resuelto / Cancelado del período; "En revisión" solo si quedó alguno histórico. */
+/**
+ * Nuevo / En curso / Esperando al cliente / Resuelto / Cancelado del período; "En revisión" solo si quedó alguno
+ * histórico.
+ */
 export function StatusStrip({ byStatus, filters }: { byStatus: TicketsSummary['byStatus']; filters: ResumenFilters }) {
-  const statuses: TicketStatus[] = byStatus.IN_REVIEW > 0 ? ['OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'RESOLVED', 'CLOSED'] : STRIP;
+  const statuses: TicketStatus[] =
+    byStatus.IN_REVIEW > 0 ? ['OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'IN_REVIEW', 'RESOLVED', 'CLOSED'] : STRIP;
   return (
     <ul aria-label="Por estado" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3">
       {statuses.map((status) => {

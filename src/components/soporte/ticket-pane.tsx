@@ -284,7 +284,7 @@ function LoadedPane({
 
         <h2 className="mt-2 text-xl font-semibold leading-tight text-foreground lg:text-2xl">{ticket.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-          <StatusChip status={ticket.status} />
+          <StatusChip status={ticket.status} closeReason={ticket.closeReason} />
           <CriticalityBars value={criticality} />
           {ticket.client && <span className="text-muted-foreground">{ticket.client.name}</span>}
           {ticket.project && (
@@ -299,7 +299,8 @@ function LoadedPane({
           <label className="grid gap-1 text-xs font-medium text-foreground">
             Estado
             <Select value={actions.status} onValueChange={(v) => actions.setStatus(v as TicketStatus)}>
-              <SelectTrigger className="h-9 w-[136px]" aria-label="Estado">
+              {/* Ancho para "Esperando al cliente", la etiqueta más larga (esperando-cliente). */}
+              <SelectTrigger className="h-9 w-[184px]" aria-label="Estado">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
