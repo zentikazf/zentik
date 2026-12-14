@@ -121,7 +121,7 @@ test("FC5: cada número del Resumen abre la bandeja con sus filtros y los del Re
   assert.equal(drill.created(NOV), `/tickets?status=all&category=SUPPORT_REQUEST&${P}`);
   assert.equal(drill.resolved(NOV), `/tickets?status=RESOLVED&category=SUPPORT_REQUEST&${P}`);
   assert.equal(drill.breached(NOV), `/tickets?status=all&category=SUPPORT_REQUEST&${BREACHED}&${P}`);
-  assert.equal(drill.breachedOpen(NOV), `/tickets?status=ACTIVE&category=SUPPORT_REQUEST&${BREACHED}&${P}`);
+  assert.equal(drill.breachedOpen(NOV), `/tickets?status=ACTIVE_OR_WAITING&category=SUPPORT_REQUEST&${BREACHED}&${P}`);
   assert.equal(
     drill.day(NOV, "2026-11-16"),
     "/tickets?status=all&category=SUPPORT_REQUEST&createdFrom=2026-11-16&createdTo=2026-11-16",
@@ -136,7 +136,7 @@ test("FC5: cada número del Resumen abre la bandeja con sus filtros y los del Re
 
 test("FC5: la bandeja lee el enlace con los mismos filtros que contó el Resumen", () => {
   const f = parseFiltersFromSearchParams(new URLSearchParams(drill.breachedOpen(NOV).split("?")[1]));
-  assert.equal(f.status, "ACTIVE");
+  assert.equal(f.status, "ACTIVE_OR_WAITING");
   assert.deepEqual(f.category, ["SUPPORT_REQUEST"]);
   assert.deepEqual(f.slaOutcome, ["BREACHED_RESPONSE", "BREACHED_RESOLUTION", "BREACHED_BOTH"]);
   assert.equal(f.createdFrom, "2026-11-01");
@@ -155,8 +155,8 @@ const backendStatusOf = (href) =>
 test("'siguen abiertos' conserva el Estado elegido: lista lo mismo que contó el Resumen (spec-1)", () => {
   assert.equal(backendStatusOf(drill.breachedOpen({ ...NOV, status: "OPEN" })), "OPEN");
   assert.equal(backendStatusOf(drill.breachedOpen({ ...NOV, status: "IN_PROGRESS" })), "IN_PROGRESS");
-  // Con Estado "Todos", la vista Abiertos (Nuevo + En curso), como antes.
-  assert.equal(backendStatusOf(drill.breachedOpen(NOV)), "OPEN,IN_PROGRESS");
+  // Con Estado "Todos": Nuevo + En curso + Esperando al cliente (esperando-cliente S10 3A; antes, la vista Abiertos).
+  assert.equal(backendStatusOf(drill.breachedOpen(NOV)), "OPEN,IN_PROGRESS,WAITING_CLIENT");
   const f = parseFiltersFromSearchParams(new URLSearchParams(drill.breachedOpen({ ...NOV, status: "OPEN" }).split("?")[1]));
   assert.deepEqual(f.slaOutcome, ["BREACHED_RESPONSE", "BREACHED_RESOLUTION", "BREACHED_BOTH"]);
 });

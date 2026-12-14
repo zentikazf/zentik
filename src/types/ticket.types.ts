@@ -2,14 +2,17 @@ import type { SlaCriticality, SlaSource } from '@/types/sla.types';
 
 // ─── Tickets — tipos compartidos ──────────────────────────
 
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED';
+// esperando-cliente: WAITING_CLIENT («Esperando al cliente») pausa el SLA hasta que el cliente responde (TKWAIT-R1).
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED' | 'WAITING_CLIENT';
 
 export type TicketCloseReason =
   | 'RESOLVED_BY_SUPPORT'
   | 'RESOLVED_BY_CLIENT'
   | 'DUPLICATE'
   | 'SPAM'
-  | 'OTHER';
+  | 'OTHER'
+  // esperando-cliente: el job lo cierra al día hábil 5 de la espera sin respuesta (TKWAIT-R8). Nunca lo elige el staff.
+  | 'CLIENT_INACTIVITY';
 
 export type TicketEventType =
   | 'STATUS_CHANGE'
@@ -80,6 +83,8 @@ export interface TicketListItem {
   // nueva (#80 R2.7, R3.6): la primera respuesta decide qué plazo rige.
   firstResponseAt?: string | null;
   resolvedAt?: string | null;
+  // esperando-cliente: inicio de la espera actual; `null` fuera de ella. Congela la tarjeta SLA (TKWAIT-R4).
+  waitingSince?: string | null;
   client?: { id: string; name: string; email?: string } | null;
   project?: { id: string; name: string; slug?: string } | null;
   task?: TicketTaskRef | null;
@@ -134,6 +139,7 @@ export interface TicketStats {
   IN_REVIEW: number;
   RESOLVED: number;
   CLOSED: number;
+  WAITING_CLIENT: number;
   TOTAL: number;
 }
 

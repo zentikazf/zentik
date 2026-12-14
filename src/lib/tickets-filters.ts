@@ -12,7 +12,20 @@ import type { TicketStatus } from '@/types/ticket.types';
 // ahora es un estado vivo). IN_REVIEW sigue en el set para poder filtrar los
 // tickets históricos que quedaron en ese estado retirado.
 // #80 D2: ACTIVE es la vista «Abiertos» (Nuevo + En curso), la de los contadores.
-export type StatusTab = 'OPEN' | 'IN_PROGRESS' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED' | 'ACTIVE' | 'all';
+// esperando-cliente: WAITING_CLIENT tiene su pestaña; no entra en «Abiertos» porque los contadores del backend
+// (`COUNTERS_STATUSES`) tampoco lo cuentan.
+// esperando-cliente S10 3A: ACTIVE_OR_WAITING es «Abiertos» más los que esperan al cliente. Solo la abre el
+// enlace "siguen abiertos" del Resumen, que cuenta los vencidos en espera (TKWAIT-R12).
+export type StatusTab =
+  | 'OPEN'
+  | 'IN_PROGRESS'
+  | 'IN_REVIEW'
+  | 'RESOLVED'
+  | 'CLOSED'
+  | 'WAITING_CLIENT'
+  | 'ACTIVE'
+  | 'ACTIVE_OR_WAITING'
+  | 'all';
 
 /** #80 R6.2: sin asignar (sin tarea, o con tarea sin asignados) o asignado. */
 export type AssignmentFilter = 'UNASSIGNED' | 'ASSIGNED';
@@ -59,11 +72,23 @@ export interface TicketsFilters {
 
 // ─── Constantes ───────────────────────────────────────────────────────────
 
-const VALID_TABS: StatusTab[] = ['OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'RESOLVED', 'CLOSED', 'ACTIVE', 'all'];
+const VALID_TABS: StatusTab[] = [
+  'OPEN',
+  'IN_PROGRESS',
+  'IN_REVIEW',
+  'RESOLVED',
+  'CLOSED',
+  'WAITING_CLIENT',
+  'ACTIVE',
+  'ACTIVE_OR_WAITING',
+  'all',
+];
 const VALID_ASSIGNMENTS: AssignmentFilter[] = ['UNASSIGNED', 'ASSIGNED'];
 
 /** #80 D2: lo que pide la vista «Abiertos» al backend (`status` acepta varios valores, R6.1). */
 export const ACTIVE_STATUSES = 'OPEN,IN_PROGRESS';
+/** esperando-cliente S10 3A: «Abiertos» más los que esperan al cliente. */
+export const ACTIVE_OR_WAITING_STATUSES = 'OPEN,IN_PROGRESS,WAITING_CLIENT';
 // Las criticidades válidas NO se listan acá: el parseo (y el descarte de valores
 // desconocidos) vive en `parseCriticalityCsv` — fuente única (#42 Fase 3, paso A).
 const VALID_CATEGORIES: TicketCategoryType[] = ['SUPPORT_REQUEST', 'NEW_DEVELOPMENT'];
@@ -197,6 +222,8 @@ export function buildBackendQuery(filters: TicketsFilters): Record<string, strin
 
   if (filters.status === 'ACTIVE') {
     out.status = ACTIVE_STATUSES;
+  } else if (filters.status === 'ACTIVE_OR_WAITING') {
+    out.status = ACTIVE_OR_WAITING_STATUSES;
   } else if (filters.status !== 'all') {
     out.status = filters.status as TicketStatus;
   }

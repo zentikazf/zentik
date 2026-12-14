@@ -27,7 +27,7 @@ export type ResumenFilters = TicketsFilters & { createdFrom: string; createdTo: 
 const DEFAULT_PRESET = '30d' satisfies PeriodPreset;
 
 /** Opciones del select "Estado". Sin `status` en la URL es "Todos". */
-const RESUMEN_STATUSES: StatusTab[] = ['all', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+const RESUMEN_STATUSES: StatusTab[] = ['all', 'OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'RESOLVED', 'CLOSED'];
 
 // ─── SLA del Resumen ────────────────────────────────────────────────────────
 
@@ -144,11 +144,13 @@ export const drill = {
   breached: (f: ResumenFilters) => drillHref(f, { slaOutcome: BREACHED_OUTCOMES }),
   /**
    * "<n> siguen abiertos": con un Estado elegido, ese estado (el Resumen contó solo esos); con "Todos", la vista
-   * Abiertos (Nuevo + En curso). Supuesto aceptado (decisión A): con "Todos" el backend también cuenta los En revisión
-   * vencidos, que Abiertos no lista; En revisión es un estado retirado (#43) y solo quedan tickets viejos.
+   * «Abiertos y en espera» (Nuevo + En curso + Esperando al cliente), porque el backend también cuenta los vencidos
+   * en espera (TKWAIT-R12; decisión del dueño, esperando-cliente S10 3A). Supuesto aceptado (decisión A): con
+   * "Todos" el backend también cuenta los En revisión vencidos, que la vista no lista; En revisión es un estado
+   * retirado (#43) y solo quedan tickets viejos.
    */
   breachedOpen: (f: ResumenFilters) =>
-    drillHref(f, { status: f.status === 'all' ? 'ACTIVE' : f.status, slaOutcome: BREACHED_OUTCOMES }),
+    drillHref(f, { status: f.status === 'all' ? 'ACTIVE_OR_WAITING' : f.status, slaOutcome: BREACHED_OUTCOMES }),
   day: (f: ResumenFilters, day: string) => drillHref(f, { createdFrom: day, createdTo: day }),
   status: statusHref,
   client: (f: ResumenFilters, clientId: string) => drillHref(f, { clientId }),

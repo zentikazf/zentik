@@ -4,9 +4,9 @@ import { AlertCircle, Check, Hourglass, MinusCircle, Timer } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, getInitials } from '@/lib/utils';
 import { CRITICALITY_LABEL, type Criticality } from '@/lib/criticality';
-import { STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
+import { ticketStatusLabel } from '@/components/tickets/ticket-status-machine';
 import type { SlaChip } from '@/lib/tickets-inbox';
-import type { TicketStatus } from '@/types/ticket.types';
+import type { TicketCloseReason, TicketStatus } from '@/types/ticket.types';
 
 // Piezas chicas de la bandeja de Soporte (#80 fase 1). Aspecto con los tokens de shadcn de hoy; el color de
 // los estados va solo en el ícono del chip (`fuentes/tokens-estados.md`), con su forma propia.
@@ -17,9 +17,13 @@ const STATUS_COLOR: Record<TicketStatus, string> = {
   IN_REVIEW: 'text-[#6f3e9d] dark:text-[#bb92e9]',
   RESOLVED: 'text-[#00714d] dark:text-[#64c89c]',
   CLOSED: 'text-muted-foreground',
+  WAITING_CLIENT: 'text-primary',
 };
 
-/** Forma por estado: punto lleno, círculo a medias, aro punteado, aro con centro y aro tachado. */
+/**
+ * Forma por estado: punto lleno, círculo a medias, aro con pausa (esperando al cliente), aro punteado, aro con
+ * centro y aro tachado.
+ */
 export function StatusIcon({ status, className }: { status: TicketStatus; className?: string }) {
   const common = { width: 10, height: 10, viewBox: '0 0 10 10', 'aria-hidden': true as const };
   const cls = cn('shrink-0', STATUS_COLOR[status], className);
@@ -35,6 +39,13 @@ export function StatusIcon({ status, className }: { status: TicketStatus; classN
         <svg {...common} className={cls}>
           <circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M5 1a4 4 0 0 1 0 8z" fill="currentColor" />
+        </svg>
+      );
+    case 'WAITING_CLIENT':
+      return (
+        <svg {...common} className={cls}>
+          <circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M3.9 3.4v3.2M6.1 3.4v3.2" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
     case 'IN_REVIEW':
@@ -60,8 +71,19 @@ export function StatusIcon({ status, className }: { status: TicketStatus; classN
   }
 }
 
-/** Chip del estado: ícono de color y la palabra en blanco y negro (Cancelado en gris). */
-export function StatusChip({ status, className }: { status: TicketStatus; className?: string }) {
+/**
+ * Chip del estado: ícono de color y la palabra en blanco y negro (Cancelado en gris). Con `closeReason`, el cierre
+ * por inactividad dice "Cerrado por inactividad del cliente" (esperando-cliente).
+ */
+export function StatusChip({
+  status,
+  closeReason,
+  className,
+}: {
+  status: TicketStatus;
+  closeReason?: TicketCloseReason | null;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -71,7 +93,7 @@ export function StatusChip({ status, className }: { status: TicketStatus; classN
       )}
     >
       <StatusIcon status={status} />
-      {STATUS_LABEL[status]}
+      {ticketStatusLabel({ status, closeReason })}
     </span>
   );
 }

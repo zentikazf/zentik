@@ -47,7 +47,7 @@ const PERIODS: { value: Exclude<PeriodPreset, 'all'>; label: string }[] = [
   { value: 'range', label: 'Rango' },
 ];
 
-const STATUS_OPTIONS: Option[] = (['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const).map((s) => ({
+const STATUS_OPTIONS: Option[] = (['OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'RESOLVED', 'CLOSED'] as const).map((s) => ({
   value: s,
   label: STATUS_LABEL[s],
 }));

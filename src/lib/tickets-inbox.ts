@@ -203,8 +203,10 @@ export function clearFilterChips(f: TicketsFilters): Partial<TicketsFilters> {
 const STATUS_TABS: { value: StatusTab; label: string }[] = [
   { value: 'all', label: 'Todos' },
   { value: 'ACTIVE', label: 'Abiertos' },
+  { value: 'ACTIVE_OR_WAITING', label: 'Abiertos y en espera' },
   { value: 'OPEN', label: 'Nuevo' },
   { value: 'IN_PROGRESS', label: 'En curso' },
+  { value: 'WAITING_CLIENT', label: 'Esperando al cliente' },
   { value: 'IN_REVIEW', label: 'En revisión' },
   { value: 'RESOLVED', label: 'Resuelto' },
   { value: 'CLOSED', label: 'Cancelados' },
@@ -212,8 +214,8 @@ const STATUS_TABS: { value: StatusTab; label: string }[] = [
 
 /**
  * Pestañas visibles con su conteo de `/stats` (`null` mientras carga). "Todos" (a donde llegan los enlaces del
- * Resumen) y "Abiertos" (Nuevo + En curso) aparecen solo mientras están activas; "En revisión" (tombstone) también
- * si todavía tiene tickets.
+ * Resumen), "Abiertos" (Nuevo + En curso) y "Abiertos y en espera" (la abre "siguen abiertos" del Resumen)
+ * aparecen solo mientras están activas; "Esperando al cliente" y "En revisión" (tombstone) también si tienen tickets.
  */
 export function statusTabs(
   active: StatusTab,
@@ -222,12 +224,13 @@ export function statusTabs(
   const count = (tab: StatusTab): number | null => {
     if (!stats) return null;
     if (tab === 'ACTIVE') return stats.OPEN + stats.IN_PROGRESS;
+    if (tab === 'ACTIVE_OR_WAITING') return stats.OPEN + stats.IN_PROGRESS + stats.WAITING_CLIENT;
     if (tab === 'all') return stats.TOTAL;
     return stats[tab];
   };
   return STATUS_TABS.filter((t) => {
-    if (t.value === 'all' || t.value === 'ACTIVE') return active === t.value;
-    if (t.value === 'IN_REVIEW') return (stats?.IN_REVIEW ?? 0) > 0 || active === 'IN_REVIEW';
+    if (t.value === 'all' || t.value === 'ACTIVE' || t.value === 'ACTIVE_OR_WAITING') return active === t.value;
+    if (t.value === 'IN_REVIEW' || t.value === 'WAITING_CLIENT') return (stats?.[t.value] ?? 0) > 0 || active === t.value;
     return true;
   }).map((t) => ({ ...t, count: count(t.value) }));
 }
@@ -277,6 +280,7 @@ export interface SlaFields {
   firstResponseAt?: string | null;
   resolvedAt?: string | null;
   closedAt?: string | null;
+  waitingSince?: string | null;
   slaResponseBreached?: boolean;
   slaResolutionBreached?: boolean;
 }
@@ -305,7 +309,8 @@ const WHICH_LABEL = { response: 'Respuesta', resolution: 'Resolución' } as cons
  *   respuesta, el de resolución); después, el de resolución. Vencido si el cron lo marcó o si el plazo vigente
  *   ya pasó; en riesgo desde el 80 % consumido, medido desde la creación como el cron; si no, lo que falta.
  * - Resuelto: el resultado, con la misma regla de `SlaBadge` (`ticket-resolved-badges.tsx`).
- * - Cancelado y En revisión: solo si quedó vencido, sin seguir contando.
+ * - Cancelado, En revisión y Esperando al cliente: solo si quedó vencido, sin seguir contando (la espera pausa el
+ *   SLA, TKWAIT-R4).
  *
  * `long` es la cabecera del ticket, que aclara el plazo ("Resolución vence en 28m", 4A).
  */
@@ -392,8 +397,15 @@ function slaLine(
   if (deadline === null || !deadlineIso) return null;
   const created = ms(t.createdAt) ?? deadline;
   const done = ms(doneAtIso);
-  // Resuelto, cancelado o en revisión: deja de contar al cerrar.
-  const frozenAt = t.status === 'OPEN' || t.status === 'IN_PROGRESS' ? null : ms(t.resolvedAt) ?? ms(t.closedAt);
+  // Resuelto, cancelado o en revisión: deja de contar al cerrar. Esperando al cliente: se pausa al entrar en la
+  // espera (TKWAIT-R4); al salir, el backend corre el plazo de resolución (TKWAIT-R5).
+  const waiting = t.status === 'WAITING_CLIENT';
+  const frozenAt =
+    t.status === 'OPEN' || t.status === 'IN_PROGRESS'
+      ? null
+      : waiting
+        ? ms(t.waitingSince)
+        : ms(t.resolvedAt) ?? ms(t.closedAt);
   const end = done ?? frozenAt ?? now.getTime();
   const span = deadline - created;
   const progress = span > 0 ? Math.min(1, Math.max(0, (end - created) / span)) : 1;
@@ -407,7 +419,7 @@ function slaLine(
       : late();
   }
   if (end >= deadline || flagged) return late();
-  if (frozenAt !== null) return { ...base, state: 'none', label: notDone };
+  if (frozenAt !== null) return { ...base, state: 'none', label: waiting ? 'En pausa' : notDone };
   return {
     ...base,
     state: progress >= RISK_RATIO ? 'risk' : 'ok',
@@ -451,7 +463,9 @@ const EMPTY_BY_TAB: Record<StatusTab, string> = {
   IN_REVIEW: 'No hay tickets en revisión',
   RESOLVED: 'No hay tickets resueltos',
   CLOSED: 'No hay tickets cancelados',
+  WAITING_CLIENT: 'No hay tickets esperando al cliente',
   ACTIVE: 'No hay tickets abiertos',
+  ACTIVE_OR_WAITING: 'No hay tickets abiertos ni esperando al cliente',
   all: 'No hay tickets de soporte aún',
 };
 
@@ -514,6 +528,8 @@ const KANBAN_MATCHES: Record<TicketStatus, KanbanTaskStatus[]> = {
   IN_REVIEW: ['IN_REVIEW'],
   RESOLVED: ['IN_REVIEW', 'DONE'],
   CLOSED: ['DONE'],
+  // esperando-cliente: la tarea sigue abierta mientras se espera al cliente.
+  WAITING_CLIENT: ['IN_PROGRESS'],
 };
 
 /** "Kanban: X" solo cuando la columna no corresponde al estado del ticket (2A); si no, `null`. */

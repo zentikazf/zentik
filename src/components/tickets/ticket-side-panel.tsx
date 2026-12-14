@@ -49,7 +49,13 @@ import { TicketChat } from './ticket-chat';
 import { SlaSourceBadge } from './sla-source-badge';
 import { ReclassifyTicketDialog } from './reclassify-ticket-dialog';
 import { useCanReclassifyTicket } from './use-can-reclassify-ticket';
-import { STATUS_BADGE, STATUS_LABEL, KANBAN_STATUS_LABEL } from './ticket-status-machine';
+import {
+  STATUS_BADGE,
+  KANBAN_STATUS_LABEL,
+  INACTIVITY_CLOSE_LABEL,
+  isInactivityClose,
+  ticketStatusLabel,
+} from './ticket-status-machine';
 import type { TicketDetail, TicketStatus } from '@/types/ticket.types';
 
 const PANEL_WIDTH_KEY = 'zentik:ticket-panel-width'; // 'standard' | 'expanded'
@@ -295,7 +301,7 @@ export function TicketSidePanel({
                     </span>
                   )}
                   <Badge className={cn(STATUS_BADGE[ticket.status], 'text-[10px]')}>
-                    {STATUS_LABEL[ticket.status]}
+                    {ticketStatusLabel(ticket)}
                   </Badge>
                   <TooltipProvider delayDuration={200}>
                     <Tooltip>
@@ -348,6 +354,11 @@ export function TicketSidePanel({
                       <p className="text-muted-foreground">
                         <span className="font-semibold text-foreground">Cerrado automáticamente:</span>{' '}
                         cliente deshabilitado. Se reabrirá a su estado anterior si el cliente vuelve a activarse.
+                      </p>
+                    ) : isInactivityClose(ticket) ? (
+                      <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">{INACTIVITY_CLOSE_LABEL}.</span>{' '}
+                        El cliente no respondió durante la espera. Este cierre no cuenta para el SLA.
                       </p>
                     ) : (
                       <p className="text-muted-foreground">
