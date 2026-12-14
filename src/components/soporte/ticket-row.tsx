@@ -60,7 +60,7 @@ export function TicketRow({ ticket, tab, selected, now, onOpen }: TicketRowProps
       </div>
       <div className="mt-1 truncate text-sm font-semibold text-foreground">{ticket.title}</div>
       <div className="mt-1.5 flex items-center gap-2">
-        <StatusChip status={ticket.status} />
+        <StatusChip status={ticket.status} closeReason={ticket.closeReason} />
         <CriticalityBars value={criticality} />
         <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
           {ticket.client?.name || 'Sin cliente'}

@@ -21,8 +21,8 @@ import { toast } from '@/hooks/use-toast';
 import { slaDeadlineCard, businessHoursLabel, type SlaLine, type BusinessHoursConfig } from '@/lib/tickets-inbox';
 import { ticketService } from '@/services/ticket.service';
 import { SlaSourceBadge } from '@/components/tickets/sla-source-badge';
-import { KANBAN_STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
-import type { TicketDetail } from '@/types/ticket.types';
+import { INACTIVITY_CLOSE_LABEL, KANBAN_STATUS_LABEL, isInactivityClose } from '@/components/tickets/ticket-status-machine';
+import type { TicketCloseReason, TicketDetail } from '@/types/ticket.types';
 import { CriticalityBars } from './soporte-atoms';
 
 /** "01.12.2026 10:40" en hora de Paraguay. */
@@ -36,12 +36,13 @@ const deadlineText = (iso: string, now: Date) => {
   return v.slice(0, 10) === businessDayKey(now) ? v.slice(11, 16) : `${v.slice(8, 10)}.${v.slice(5, 7)} ${v.slice(11, 16)}`;
 };
 
-const CLOSE_REASON_LABEL: Record<string, string> = {
+const CLOSE_REASON_LABEL: Record<TicketCloseReason, string> = {
   OTHER: 'otro',
   DUPLICATE: 'duplicado',
   SPAM: 'spam',
   RESOLVED_BY_CLIENT: 'resuelto por el cliente',
   RESOLVED_BY_SUPPORT: 'resuelto por soporte',
+  CLIENT_INACTIVITY: 'inactividad del cliente',
 };
 
 function Card({ title, hint, action, children, className }: { title: string; hint?: string; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -186,6 +187,13 @@ export const TicketFicha = forwardRef<HTMLInputElement, TicketFichaProps>(functi
               <p className="font-semibold text-foreground">Cerrado automáticamente</p>
               <p className="text-muted-foreground">
                 Cliente deshabilitado. Se reabrirá a su estado anterior si el cliente vuelve a activarse.
+              </p>
+            </div>
+          ) : isInactivityClose(ticket) ? (
+            <div>
+              <p className="font-semibold text-foreground">{INACTIVITY_CLOSE_LABEL}</p>
+              <p className="text-muted-foreground">
+                El cliente no respondió durante la espera. Este cierre no cuenta para el SLA.
               </p>
             </div>
           ) : (
