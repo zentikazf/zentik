@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import type { FolderNode } from '@/lib/document-folders';
@@ -25,20 +25,28 @@ export function useDocumentTree<TDoc extends { id: string; folderId?: string | n
   const [folders, setFolders] = useState<TeamFolder[]>([]);
   const [documents, setDocuments] = useState<TDoc[]>([]);
   const [loading, setLoading] = useState(true);
+  // Si cambia el proyecto o el cliente, la respuesta del anterior que llega tarde se descarta.
+  const currentBase = useRef(base);
+  currentBase.current = base;
 
   const reload = useCallback(async () => {
     try {
       const res = await api.get<{ folders: TeamFolder[]; documents: TDoc[] }>(`${base}/document-tree`);
+      if (currentBase.current !== base) return;
       setFolders(res.data?.folders ?? []);
       setDocuments(res.data?.documents ?? []);
     } catch (err) {
+      if (currentBase.current !== base) return;
       toast.error('Error', errorMessage(err, 'Error al cargar documentos'));
     } finally {
-      setLoading(false);
+      if (currentBase.current === base) setLoading(false);
     }
   }, [base]);
 
   useEffect(() => {
+    // Al cambiar de dueño no queda el árbol del anterior en pantalla, ni aunque falle la carga.
+    setFolders([]);
+    setDocuments([]);
     setLoading(true);
     reload();
   }, [reload]);

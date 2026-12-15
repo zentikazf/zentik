@@ -82,8 +82,10 @@ export function PortalDocumentBrowser({
         .then((res) => {
           if (current) setFolders(res.data || []);
         })
-        .catch(() => {
-          if (current) setFolders([]);
+        .catch((err) => {
+          if (!current) return;
+          setFolders([]);
+          toast.error('Error', err instanceof ApiError ? err.message : 'No se pudieron cargar las carpetas');
         }),
     ]).finally(() => {
       if (current) setLoading(false);

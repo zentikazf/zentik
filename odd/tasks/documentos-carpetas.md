@@ -38,7 +38,7 @@ Approved IDs, quoted verbatim from `zentik-backend/docs/specs/documentos-carpeta
 | F2 | DOC-R1, R3, R7-R18, R23, R24, S1, S2 | inline (no writer reason: units depend on F1 and on each other's components) | done | 7fa3416; typecheck 0; rendered with mocked tree (L4) |
 | F3 | DOC-R2, R3, R7-R18, R23, R24, S1, S2 | inline | done | de20d6d; typecheck 0; rendered with mocked client and tree (L4) |
 | F4 | DOC-R16, R19, R20, S1, S2 | inline | done | afb6c0f; typecheck 0; rendered as a mocked client user (L4) |
-| F5 | all | inline; independent verifier delegated (Risk item 6) | in progress | verifier: every spec item Met, no blockers (L7); two findings fixed with RED/GREEN, `node --test` 156/156, typecheck 0 (L7); build compiled, typed and generated every page, standalone copy blocked locally (L6); real-backend check of the actions pending (L5) |
+| F5 | all | inline; independent verifier delegated (Risk item 6) | in progress | verifier: every spec item Met, no blockers (L7); native review of f01e63e..e22cc48 approved and acknowledged, three advisories fixed (L8); `node --test` 156/156, typecheck 0; build compiled, typed and generated every page, standalone copy blocked locally (L6); real-backend check of the actions pending (L5) |
 
 ## Log
 
@@ -54,3 +54,9 @@ Approved IDs, quoted verbatim from `zentik-backend/docs/specs/documentos-carpeta
   - Added the verifier's probe as a test: `[DOC-R10] [DOC-R13] con 5 niveles: dónde se puede crear y a dónde se puede mover` (passes on the current code; pins it).
   - Not fixed: 1, the client section now toasts on a 404 that the old loader treated as empty (backend 404 = client outside the org; showing it is arguably better). 4, the helpers do not guard against cycles in folder data; the backend rejects cycles (`FOLDER_CYCLE`), so only corrupt data could reach it.
   - Checks: `node --test` 156/156; `pnpm exec tsc --noEmit` exit 0.
+- **L8** (2026-12-15): native review of f01e63e..e22cc48 (committed-only). `review assess` with item 6 escalated: high, due (12 paths, 1710 lines). Lens `review-reliability`; consent granted under the owner's standing rule ("Siempre revisar"); capture admitted in 1m18s; state `approved`; `acknowledge-approved` returned `authority: burned` (lineage `review-b1374ad51b221bad`). The reviewed boundary is now e22cc48. Five non-blocking advisories:
+  - Fixed: R3-001, the team tree loader (`use-document-tree.ts`) had no cancellation: a late response from the previous project or client could overwrite the new one, and a failed load kept the previous tree on screen. Responses for a previous owner are now ignored, and the tree is emptied when the owner changes.
+  - Fixed: R3-003, a failed portal folders request was silent. It still fails closed (no folders, so documents inside folders are not shown) and now shows an error toast.
+  - Fixed: R3-004, pressing Enter in the rename dialog sent the unchanged name. `submit()` now returns early when the name did not change, as the move dialog already did. Rendered with the PATCH route mocked: Enter with the same name leaves the dialog open and sends nothing; with a new name the dialog closes with "Carpeta Renombrada".
+  - Not fixed: R3-002, the 404 toast in the client section (same as L7 finding 1). R3-005, the hook actions and the portal loader have no unit tests: the runner is `node --test` over plain modules, with no React test setup; the pure rules live in `document-folders.ts` and are tested there.
+  - No RED for the three fixes: they are React effects and a form handler, with no runnable component test in this repo. Checks: `pnpm exec tsc --noEmit` exit 0; `node --test` 156/156; the rename render check above.

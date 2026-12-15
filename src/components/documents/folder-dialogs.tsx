@@ -41,8 +41,10 @@ export function FolderNameDialog({
   }, [open, initialName]);
 
   const trimmed = name.trim();
+  const unchanged = trimmed === initialName.trim();
   const submit = async () => {
-    if (!trimmed || saving) return;
+    // Enter envía el formulario aunque el botón esté deshabilitado: sin cambios no se manda nada.
+    if (!trimmed || unchanged || saving) return;
     setSaving(true);
     const ok = await onSubmit(trimmed);
     setSaving(false);
@@ -77,7 +79,7 @@ export function FolderNameDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancelar
           </Button>
-          <Button onClick={submit} disabled={!trimmed || saving || trimmed === initialName.trim()}>
+          <Button onClick={submit} disabled={!trimmed || saving || unchanged}>
             {saving ? 'Guardando...' : submitLabel}
           </Button>
         </DialogFooter>
