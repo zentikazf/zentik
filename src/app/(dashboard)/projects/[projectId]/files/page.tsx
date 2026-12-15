@@ -35,11 +35,27 @@ import {
   MoreVertical,
   CheckCircle2,
   Plus,
+  FolderPlus,
+  FolderInput,
 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-client';
 import { toast } from '@/hooks/use-toast';
 import { formatRelative, formatDate, cn } from '@/lib/utils';
 import { formatFileSize, isUpdated } from '@/lib/document-utils';
+import { useDocumentTree } from '@/hooks/use-document-tree';
+import {
+  canCreateFolderIn,
+  childFolders,
+  documentsIn,
+  folderPath,
+  folderPathLabel,
+  isHiddenBranch,
+  visibleToClientIn,
+  MAX_FOLDER_DEPTH,
+} from '@/lib/document-folders';
+import { FolderBreadcrumb, HiddenBranchNotice } from '@/components/documents/folder-browser';
+import { FolderNameDialog, MoveToFolderDialog } from '@/components/documents/folder-dialogs';
+import { TeamFolderRows } from '@/components/documents/team-folder-rows';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -52,6 +68,7 @@ interface DocumentItem {
   size: number;
   projectId?: string | null;
   taskId?: string | null;
+  folderId?: string | null;
   clientVisible?: boolean;
   deletedAt?: string | null;
   createdAt: string;
@@ -74,9 +91,15 @@ function getFileIcon(mimeType: string) {
 
 export default function FilesPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const [files, setFiles] = useState<DocumentItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  // DOC-R18: el árbol completo (carpetas y documentos), sin el límite de 20 filas del listado viejo.
+  const tree = useDocumentTree<DocumentItem>({ kind: 'project', id: projectId });
+  const { folders, documents: files, setDocuments: setFiles, loading, reload: loadFiles } = tree;
   const [onlyVisible, setOnlyVisible] = useState(false);
+
+  // Carpetas: la abierta (null = raíz), y los diálogos de crear carpeta y de mover un documento.
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [createFolderOpen, setCreateFolderOpen] = useState(false);
+  const [movingDoc, setMovingDoc] = useState<DocumentItem | null>(null);
 
   // Upload state
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -94,21 +117,10 @@ export default function FilesPage() {
   const [editing, setEditing] = useState(false);
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
+  // Si la carpeta abierta ya no está (otro la borró), se vuelve a la raíz.
   useEffect(() => {
-    loadFiles();
-  }, [projectId]);
-
-  const loadFiles = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get<any>(`/projects/${projectId}/files`);
-      setFiles(Array.isArray(res.data) ? res.data : res.data?.data || []);
-    } catch (err) {
-      toast.error('Error', err instanceof ApiError ? err.message : 'Error al cargar documentos');
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (!loading && currentFolderId && folderPath(folders, currentFolderId).length === 0) setCurrentFolderId(null);
+  }, [loading, folders, currentFolderId]);
 
   const resetUpload = () => {
     setUploadFile(null);
@@ -126,6 +138,8 @@ export default function FilesPage() {
       const params = new URLSearchParams();
       if (uploadTitle.trim()) params.set('title', uploadTitle.trim());
       if (uploadDescription.trim()) params.set('description', uploadDescription.trim());
+      // DOC-R14: se sube a la carpeta abierta; sin carpeta va a la raíz, como antes (DOC-R27).
+      if (currentFolderId) params.set('folderId', currentFolderId);
       const qs = params.toString() ? `?${params}` : '';
 
       const res = await fetch(
@@ -221,25 +235,44 @@ export default function FilesPage() {
     }
   };
 
-  // Solo documentos directos del proyecto (con projectId), no los heredados de tasks/messages
-  const projectDocs = files.filter((f) => !!f.projectId);
-  const filtered = projectDocs.filter((f) => {
-    if (onlyVisible && !f.clientVisible) return false;
-    return true;
-  });
+  // La carpeta abierta: primero sus subcarpetas (TeamFolderRows), después sus documentos.
+  // DOC-R16: un documento sin carpeta está en la raíz. El árbol ya trae solo documentos del proyecto.
+  const docsInFolder = documentsIn(files, currentFolderId);
+  const foldersInFolder = childFolders(folders, currentFolderId);
+  const docsHere = onlyVisible ? visibleToClientIn(folders, currentFolderId, docsInFolder) : docsInFolder;
+  const foldersHere = onlyVisible ? visibleToClientIn(folders, currentFolderId, foldersInFolder) : foldersInFolder;
+  const currentHidden = isHiddenBranch(folders, currentFolderId);
+  const canCreateHere = canCreateFolderIn(folders, currentFolderId);
+  const placeLabel = currentFolderId ? folderPathLabel(folders, currentFolderId) : 'la raíz de Documentos';
+  const emptyMessage =
+    files.length === 0 && folders.length === 0
+      ? 'Subí el primer documento del proyecto o creá una carpeta'
+      : onlyVisible
+        ? 'No hay nada visible para el cliente acá'
+        : 'Esta carpeta está vacía';
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Documentos</h1>
           <p className="text-sm text-muted-foreground">
-            Compartí archivos con el cliente desde su portal. Privados por default — activá el ojito cuando estén listos.
+            Organizalos en carpetas y compartilos con el cliente desde su portal. Documentos y carpetas nacen privados — activá el ojito cuando estén listos.
           </p>
         </div>
-        <Button onClick={() => setUploadOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Subir documento
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setCreateFolderOpen(true)}
+            disabled={!canCreateHere}
+            title={canCreateHere ? undefined : `Se permiten hasta ${MAX_FOLDER_DEPTH} niveles de carpetas`}
+          >
+            <FolderPlus className="mr-2 h-4 w-4" /> Nueva carpeta
+          </Button>
+          <Button onClick={() => setUploadOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Subir documento
+          </Button>
+        </div>
       </div>
 
       {/* Filtros */}
@@ -250,23 +283,37 @@ export default function FilesPage() {
         </div>
       </div>
 
-      {/* Lista */}
+      {/* Lista: el camino de carpetas arriba, después subcarpetas y documentos de la carpeta abierta */}
       <div className="rounded-xl border bg-card">
+        <div className="border-b px-4 py-3">
+          <FolderBreadcrumb
+            folders={folders}
+            currentId={currentFolderId}
+            rootLabel="Documentos"
+            onNavigate={setCurrentFolderId}
+          />
+        </div>
+        {currentHidden && <HiddenBranchNotice />}
         {loading ? (
           <div className="space-y-2 p-4">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : foldersHere.length === 0 && docsHere.length === 0 ? (
           <div className="p-12 text-center">
             <FileIcon className="mx-auto h-10 w-10 text-muted-foreground/50" />
-            <p className="mt-3 text-sm text-muted-foreground">
-              {projectDocs.length === 0 ? 'Subí el primer documento del proyecto' : 'No hay documentos visibles para el cliente'}
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{emptyMessage}</p>
           </div>
         ) : (
           <TooltipProvider delayDuration={200}>
             <div className="divide-y">
-              {filtered.map((f) => {
+              <TeamFolderRows
+                tree={tree}
+                currentId={currentFolderId}
+                onlyVisible={onlyVisible}
+                rootLabel="Documentos"
+                onOpen={setCurrentFolderId}
+              />
+              {docsHere.map((f) => {
                 const Icon = getFileIcon(f.mimeType);
                 const downloads = f._count?.downloadEvents ?? 0;
                 const isDeleted = !!f.deletedAt;
@@ -331,8 +378,12 @@ export default function FilesPage() {
                             {f.clientVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent>
-                          {f.clientVisible ? 'Visible para el cliente' : 'Oculto del cliente — clic para compartir'}
+                        <TooltipContent className="max-w-xs">
+                          {!f.clientVisible
+                            ? 'Oculto del cliente — clic para compartir'
+                            : currentHidden
+                              ? 'Marcado visible, pero el cliente no lo ve: la carpeta está oculta'
+                              : 'Visible para el cliente'}
                         </TooltipContent>
                       </Tooltip>
 
@@ -349,6 +400,9 @@ export default function FilesPage() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => openEdit(f)}>
                             <Pencil className="mr-2 h-4 w-4" /> Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setMovingDoc(f)}>
+                            <FolderInput className="mr-2 h-4 w-4" /> Mover a carpeta
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => handleDelete(f.id, f.name)}
@@ -409,7 +463,7 @@ export default function FilesPage() {
               />
             </div>
             <p className="text-[11px] text-muted-foreground">
-              El documento se sube como privado. Activá el ojito en la lista cuando esté listo para compartir con el cliente.
+              Se sube a {placeLabel}, como privado. Activá el ojito en la lista cuando esté listo para compartir con el cliente.
             </p>
           </div>
           <DialogFooter>
@@ -468,6 +522,28 @@ export default function FilesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* DOC-R1, DOC-R3: la carpeta se crea en la abierta, oculta para el cliente */}
+      <FolderNameDialog
+        open={createFolderOpen}
+        title="Nueva carpeta"
+        description={`Se crea en ${placeLabel}, oculta para el cliente.`}
+        submitLabel="Crear"
+        onOpenChange={setCreateFolderOpen}
+        onSubmit={(name) => tree.createFolder(name, currentFolderId)}
+      />
+
+      {/* DOC-R15 */}
+      <MoveToFolderDialog
+        open={!!movingDoc}
+        title={movingDoc ? `Mover "${movingDoc.name}"` : 'Mover documento'}
+        rootLabel="Documentos (raíz)"
+        folders={folders}
+        targets={folders}
+        currentFolderId={movingDoc?.folderId ?? null}
+        onOpenChange={(o) => !o && setMovingDoc(null)}
+        onSubmit={(folderId) => tree.moveDocument(movingDoc!.id, folderId)}
+      />
     </div>
   );
 }
