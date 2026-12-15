@@ -12,6 +12,7 @@ const {
   canCreateFolderIn,
   folderMoveTargets,
   isHiddenBranch,
+  visibleToClientIn,
   documentsIn,
   countContents,
   sortByName,
@@ -92,4 +93,23 @@ test("[DOC-R24] el contenido de una carpeta suma sus subcarpetas y documentos di
 test("ordenar por nombre usa el orden del español", () => {
   const sorted = sortByName([{ name: "Zeta" }, { name: "árbol" }, { name: "Beta" }]).map((x) => x.name);
   assert.deepEqual(sorted, ["árbol", "Beta", "Zeta"]);
+});
+
+test("[DOC-R19] dentro de una carpeta oculta el cliente no ve nada, aunque esté marcado visible", () => {
+  const items = [{ id: "v", clientVisible: true }, { id: "o", clientVisible: false }, { id: "u" }];
+  assert.deepEqual(visibleToClientIn(TREE, "contratos", items).map((x) => x.id), ["v"]);
+  assert.deepEqual(visibleToClientIn(TREE, null, items).map((x) => x.id), ["v"], "la raíz no se oculta");
+  assert.deepEqual(visibleToClientIn(TREE, "c2026", items), [], "2026 está oculta");
+  assert.deepEqual(visibleToClientIn(TREE, "anexos", items), [], "Anexos cuelga de 2026, oculta");
+});
+
+test("[DOC-R10] [DOC-R13] con 5 niveles: dónde se puede crear y a dónde se puede mover", () => {
+  const n = (id, parentId) => ({ id, name: id, parentId, clientVisible: true });
+  const chain = [n("a", null), n("b", "a"), n("c", "b"), n("d", "c"), n("e", "d")];
+  assert.equal(canCreateFolderIn(chain, "e"), false);
+  assert.equal(canCreateFolderIn(chain, "d"), true);
+  assert.deepEqual(folderMoveTargets(chain, "a").map((x) => x.id), [], "una rama de 5 niveles solo cabe en la raíz");
+  const tree = [...chain, n("x", null), n("y", "x")];
+  assert.deepEqual(folderMoveTargets(tree, "x").map((x) => x.id).sort(), ["a", "b", "c"]);
+  assert.deepEqual(folderMoveTargets(tree, "e").map((x) => x.id).sort(), ["a", "b", "c", "d", "x", "y"]);
 });

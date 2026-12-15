@@ -101,6 +101,15 @@ export function isHiddenBranch(folders: FolderNode[], folderId: string | null): 
   return folderPath(folders, folderId).some((f) => f.clientVisible === false);
 }
 
+/** Lo que el cliente ve de una carpeta: lo marcado visible, y nada si la carpeta está en una rama oculta (DOC-R19). */
+export function visibleToClientIn<T extends { clientVisible?: boolean }>(
+  folders: FolderNode[],
+  folderId: string | null,
+  items: T[],
+): T[] {
+  return isHiddenBranch(folders, folderId) ? [] : items.filter((i) => i.clientVisible);
+}
+
 /** Subcarpetas y documentos directos de una carpeta. Con algo adentro no se puede borrar (DOC-R24). */
 export function countContents(
   folders: FolderNode[],

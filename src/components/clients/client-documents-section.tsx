@@ -49,6 +49,7 @@ import {
   folderPath,
   folderPathLabel,
   isHiddenBranch,
+  visibleToClientIn,
   MAX_FOLDER_DEPTH,
 } from '@/lib/document-folders';
 import { FolderBreadcrumb, HiddenBranchNotice } from '@/components/documents/folder-browser';
@@ -236,8 +237,10 @@ export function ClientDocumentsSection({ clientId, clientName }: Props) {
 
   // La carpeta abierta: primero sus subcarpetas (TeamFolderRows), después sus documentos.
   // DOC-R16: un documento sin carpeta está en la raíz.
-  const docsHere = documentsIn(files, currentFolderId).filter((f) => !onlyVisible || f.clientVisible);
-  const foldersHere = childFolders(folders, currentFolderId).filter((f) => !onlyVisible || f.clientVisible);
+  const docsInFolder = documentsIn(files, currentFolderId);
+  const foldersInFolder = childFolders(folders, currentFolderId);
+  const docsHere = onlyVisible ? visibleToClientIn(folders, currentFolderId, docsInFolder) : docsInFolder;
+  const foldersHere = onlyVisible ? visibleToClientIn(folders, currentFolderId, foldersInFolder) : foldersInFolder;
   const currentHidden = isHiddenBranch(folders, currentFolderId);
   const canCreateHere = canCreateFolderIn(folders, currentFolderId);
   const placeLabel = currentFolderId ? folderPathLabel(folders, currentFolderId) : 'la raíz de Documentos';

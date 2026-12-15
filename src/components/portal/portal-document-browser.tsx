@@ -61,21 +61,36 @@ export function PortalDocumentBrowser({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Al cambiar de proyecto, una respuesta que llega tarde no pisa la del proyecto nuevo.
+    let current = true;
     setLoading(true);
     setCurrentFolderId(null);
     Promise.all([
       api
         .get<ClientDocument[]>(documentsPath)
-        .then((res) => setDocs(res.data || []))
-        .catch((err) =>
-          toast.error('Error', err instanceof ApiError ? err.message : 'No se pudieron cargar los documentos'),
-        ),
+        .then((res) => {
+          if (current) setDocs(res.data || []);
+        })
+        .catch((err) => {
+          if (!current) return;
+          setDocs([]);
+          toast.error('Error', err instanceof ApiError ? err.message : 'No se pudieron cargar los documentos');
+        }),
       // Sin carpetas, los documentos que están en una quedan sin mostrar: nunca se ve de más.
       api
         .get<FolderNode[]>(foldersPath)
-        .then((res) => setFolders(res.data || []))
-        .catch(() => setFolders([])),
-    ]).finally(() => setLoading(false));
+        .then((res) => {
+          if (current) setFolders(res.data || []);
+        })
+        .catch(() => {
+          if (current) setFolders([]);
+        }),
+    ]).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => {
+      current = false;
+    };
   }, [documentsPath, foldersPath]);
 
   const handleDownload = (id: string, deleted: boolean) => {

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { childFolders, countContents, folderMoveTargets } from '@/lib/document-folders';
+import { childFolders, countContents, folderMoveTargets, visibleToClientIn } from '@/lib/document-folders';
 import type { TeamFolder, useDocumentTree } from '@/hooks/use-document-tree';
 import { FolderRow, contentsLabel } from './folder-browser';
 import { FolderNameDialog, MoveToFolderDialog } from './folder-dialogs';
@@ -45,7 +45,8 @@ export function TeamFolderRows({
   const [moving, setMoving] = useState<TeamFolder | null>(null);
   const { folders, documents } = tree;
 
-  const rows = childFolders(folders, currentId).filter((f) => !onlyVisible || f.clientVisible);
+  const inFolder = childFolders(folders, currentId);
+  const rows = onlyVisible ? visibleToClientIn(folders, currentId, inFolder) : inFolder;
   const icon = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
 
   const handleDelete = async (folder: TeamFolder) => {
