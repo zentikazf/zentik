@@ -24,6 +24,7 @@ const {
   resultLabel,
   updatedLabel,
   dayTitle,
+  daySegments,
 } = load("src/lib/support-summary.ts");
 const { parseFiltersFromSearchParams, buildBackendQuery } = load("src/lib/tickets-filters.ts");
 
@@ -277,4 +278,28 @@ test("un enlace del Resumen por asesor sigue filtrando después de cambiar de pe
   });
   assert.deepEqual(countersQuery(resolved), countersQuery(landed));
   assert.deepEqual(filterChips(resolved).map((c) => c.name), ["Período", "Asesor"]);
+});
+
+test("Ingresos por día: la barra se parte en vencidos, resueltos y el resto, y las tres partes suman lo ingresado", () => {
+  // El ejemplo del pedido: 3 vencidos y 2 resueltos en la misma barra.
+  assert.deepEqual(daySegments({ day: "2026-12-01", created: 5, resolved: 2, breached: 3, resolvedNotBreached: 2 }), {
+    breached: 3,
+    resolved: 2,
+    rest: 0,
+  });
+  assert.deepEqual(daySegments({ day: "2026-12-02", created: 7, resolved: 1, breached: 2, resolvedNotBreached: 1 }), {
+    breached: 2,
+    resolved: 1,
+    rest: 4,
+  });
+});
+
+test("Ingresos por día: un ticket resuelto tarde cuenta como vencido y no se suma dos veces", () => {
+  const seg = daySegments({ day: "2026-12-01", created: 2, resolved: 1, breached: 2, resolvedNotBreached: 0 });
+  assert.deepEqual(seg, { breached: 2, resolved: 0, rest: 0 });
+  assert.equal(seg.breached + seg.resolved + seg.rest, 2);
+});
+
+test("Ingresos por día: con un backend que todavía no manda resolvedNotBreached, lo no vencido queda en el resto", () => {
+  assert.deepEqual(daySegments({ day: "2026-12-01", created: 4, resolved: 1, breached: 1 }), { breached: 1, resolved: 0, rest: 3 });
 });

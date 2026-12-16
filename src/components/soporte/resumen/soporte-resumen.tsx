@@ -24,7 +24,7 @@ import { useOrg } from '@/providers/org-provider';
 import { ticketService, type TicketsSummary } from '@/services/ticket.service';
 import { useBadgeStore } from '@/stores/use-badge-store';
 import { ResumenFiltersBar, type CsvKind } from './resumen-filters';
-import { DailyChart } from './resumen-chart';
+import { DailyChart, SEGMENT_LABELS, SegmentSwatch } from './resumen-chart';
 import { ByAssignee, ByClient, CardHead, ResumenKpis, StatusStrip } from './resumen-parts';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -180,14 +180,12 @@ export function SoporteResumen() {
           <section aria-labelledby="resumen-por-dia" className="rounded-xl border border-border bg-card p-4">
             <CardHead id="resumen-por-dia" title="Ingresos por día" hint="Clic en un día para verlo en Soporte">
               <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <i className="h-2.5 w-2.5 rounded-sm bg-muted-foreground" aria-hidden />
-                  Tickets ingresados
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <i className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden />
-                  Día con SLA vencido
-                </span>
+                {SEGMENT_LABELS.map((s) => (
+                  <span key={s.key} className="inline-flex items-center gap-1.5">
+                    <SegmentSwatch segment={s.key} />
+                    {s.label}
+                  </span>
+                ))}
               </div>
             </CardHead>
             <DailyChart days={summary.byDay} filters={filters} />
