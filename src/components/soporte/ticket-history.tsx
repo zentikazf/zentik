@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { toBusinessDateTimeInput } from '@/lib/business-time';
 import { ticketService } from '@/services/ticket.service';
 import { SOURCE_LABEL } from '@/components/tickets/ticket-event-timeline';
-import { describeEvent } from '@/lib/ticket-event-text';
+import { describeEvent, importedNoteText } from '@/lib/ticket-event-text';
 import type { TicketEvent } from '@/types/ticket.types';
 
 /** Eventos del ticket, el más reciente arriba (`ticket-events.service.ts`). `refreshKey` los vuelve a pedir. */
@@ -66,6 +66,11 @@ export function TicketHistory({ events, className }: { events: TicketEvent[] | n
             aria-hidden
           />
           <div className="text-sm text-foreground">{describeEvent(ev)}</div>
+          {importedNoteText(ev) && (
+            <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted px-2.5 py-1.5 text-sm text-foreground">
+              {importedNoteText(ev)}
+            </p>
+          )}
           <div className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
             {SOURCE_LABEL[ev.source] ?? ev.source}
             {ev.user?.name && <> · {ev.user.name}</>} · {eventDate(ev.createdAt)}
