@@ -33,7 +33,8 @@ export interface TicketsSummary {
     closedByInactivity: number; // cerrados por inactividad del cliente: fuera de withSla, onTime y breached (TKWAIT-R11)
   };
   byStatus: Record<TicketStatus, number>; // WAITING_CLIENT incluido (TKWAIT-R12)
-  byDay: { day: string; created: number; resolved: number; breached: number }[]; // cada día del período, con ceros
+  // cada día del período, con ceros; resolvedNotBreached = resueltos sin SLA vencido (falta en backends anteriores)
+  byDay: { day: string; created: number; resolved: number; breached: number; resolvedNotBreached?: number }[];
   byClient: { clientId: string; name: string; count: number }[]; // todos los clientes, count desc, nombre asc
   byAssignee: {
     userId: string | null; // null = "Sin asignar" (solo si hay, al final)
