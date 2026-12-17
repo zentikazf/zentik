@@ -129,6 +129,8 @@ export interface TicketEvent {
   source: TicketEventSource;
   metadata: Record<string, unknown> | null;
   userId: string | null;
+  /** Id de origen de un evento que vino de afuera: hoy, el id de OSD de una nota interna importada (OSDN-R5). */
+  externalId?: string | null;
   user?: { id: string; name: string; image: string | null } | null;
   createdAt: string;
 }

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ticketService } from '@/services/ticket.service';
-import { describeEvent } from '@/lib/ticket-event-text';
+import { describeEvent, importedNoteText } from '@/lib/ticket-event-text';
 import type { TicketEvent } from '@/types/ticket.types';
 
 interface TicketEventTimelineProps {
@@ -101,6 +101,11 @@ export function TicketEventTimeline({ ticketId, refreshKey }: TicketEventTimelin
               <Icon className="h-2.5 w-2.5" />
             </span>
             <div className="text-xs text-foreground">{describeEvent(ev)}</div>
+            {importedNoteText(ev) && (
+              <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1 text-xs text-foreground">
+                {importedNoteText(ev)}
+              </p>
+            )}
             <div className="text-[10px] text-muted-foreground mt-0.5">
               <span className={cn('font-medium', SOURCE_COLOR[ev.source])}>{SOURCE_LABEL[ev.source]}</span>
               {ev.user?.name && <span> · {ev.user.name}</span>}
