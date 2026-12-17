@@ -17,7 +17,19 @@ interface ReclassifyChange {
   to: string;
 }
 
+/** Texto de una nota interna importada de OSD (COMMENT_ADDED con id de OSD, osd-notas-entrantes); null en otro evento. */
+export function importedNoteText(ev: TicketEvent): string | null {
+  if (ev.type !== 'COMMENT_ADDED' || !ev.externalId) return null;
+  const text = (ev.metadata as Record<string, unknown> | null)?.text;
+  return typeof text === 'string' ? text : null;
+}
+
 export function describeEvent(ev: TicketEvent): string {
+  if (ev.type === 'COMMENT_ADDED' && ev.externalId) {
+    // OSDN-R14: «Nota interna de OSD · Ada»; el autor es el nombre que manda OSD, no un usuario de Zentik.
+    const author = (ev.metadata as Record<string, unknown> | null)?.author;
+    return typeof author === 'string' && author ? `Nota interna de OSD · ${author}` : 'Nota interna de OSD';
+  }
   if (ev.type === 'STATUS_CHANGE') {
     const reason = (ev.metadata as Record<string, unknown> | null)?.reason;
     const from = ev.fromValue ? STATUS_LABEL[ev.fromValue as TicketStatus] || ev.fromValue : '—';
