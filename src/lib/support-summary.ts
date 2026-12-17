@@ -215,6 +215,25 @@ export function dayTitle(day: string): string {
   return `${WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]} ${formatDayKey(day)}`;
 }
 
+// ─── Por día ────────────────────────────────────────────────────────────────
+
+interface DayCounts {
+  created: number;
+  breached: number;
+  /** Resueltos sin SLA vencido. Falta si el backend es anterior al campo: entonces lo no vencido va al resto. */
+  resolvedNotBreached?: number;
+}
+
+/**
+ * Las tres partes de la barra de un día en "Ingresos por día": vencidos, resueltos sin vencer y el resto (abiertos,
+ * en curso, esperando o cerrados). No se pisan: un resuelto tarde es vencido. Suman lo ingresado ese día.
+ */
+export function daySegments(d: DayCounts): { breached: number; resolved: number; rest: number } {
+  const breached = d.breached;
+  const resolved = d.resolvedNotBreached ?? 0;
+  return { breached, resolved, rest: Math.max(0, d.created - breached - resolved) };
+}
+
 // ─── Por cliente ────────────────────────────────────────────────────────────
 
 interface ClientCount {
