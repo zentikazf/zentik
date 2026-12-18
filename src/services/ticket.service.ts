@@ -31,6 +31,7 @@ export interface TicketsSummary {
     firstResponseMedianMinutes: number | null; // mediana de (primera respuesta - alta), reloj de pared
     resolutionMedianMinutes: number | null; // mediana de (resuelto - alta) de los RESOLVED con fecha
     closedByInactivity: number; // cerrados por inactividad del cliente: fuera de withSla, onTime y breached (TKWAIT-R11)
+    unassignedOpen: number; // abiertos sin responsable (los mismos estados que breachedOpen)
   };
   byStatus: Record<TicketStatus, number>; // WAITING_CLIENT incluido (TKWAIT-R12)
   // cada día del período, con ceros; resolvedNotBreached = resueltos sin SLA vencido (falta en backends anteriores)
