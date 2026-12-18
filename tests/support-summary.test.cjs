@@ -162,6 +162,13 @@ test("'siguen abiertos' conserva el Estado elegido: lista lo mismo que contó el
   assert.deepEqual(f.slaOutcome, ["BREACHED_RESPONSE", "BREACHED_RESOLUTION", "BREACHED_BOTH"]);
 });
 
+test("'Falta por asignar' abre los abiertos sin responsable que contó el Resumen", () => {
+  assert.equal(drill.unassignedOpen(NOV), `/tickets?status=ACTIVE_OR_WAITING&assignment=UNASSIGNED&category=SUPPORT_REQUEST&${P}`);
+  assert.equal(backendStatusOf(drill.unassignedOpen(NOV)), "OPEN,IN_PROGRESS,WAITING_CLIENT");
+  // Con un Estado elegido, el Resumen contó solo ese estado.
+  assert.equal(backendStatusOf(drill.unassignedOpen({ ...NOV, status: "IN_PROGRESS" })), "IN_PROGRESS");
+});
+
 test("'Resueltos' y la franja por estado no enlazan un estado que el Estado elegido deja en 0 (spec-2)", () => {
   const nuevo = { ...NOV, status: "OPEN" };
   assert.equal(drill.resolved(nuevo), null);

@@ -151,6 +151,9 @@ export const drill = {
    */
   breachedOpen: (f: ResumenFilters) =>
     drillHref(f, { status: f.status === 'all' ? 'ACTIVE_OR_WAITING' : f.status, slaOutcome: BREACHED_OUTCOMES }),
+  /** "Falta por asignar": abiertos sin responsable. El estado, con el mismo criterio que `breachedOpen`. */
+  unassignedOpen: (f: ResumenFilters) =>
+    drillHref(f, { status: f.status === 'all' ? 'ACTIVE_OR_WAITING' : f.status, assigneeId: null, assignment: 'UNASSIGNED' }),
   day: (f: ResumenFilters, day: string) => drillHref(f, { createdFrom: day, createdTo: day }),
   status: statusHref,
   client: (f: ResumenFilters, clientId: string) => drillHref(f, { clientId }),
