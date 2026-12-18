@@ -61,13 +61,13 @@ function Kpi({ label, value, foot, href }: { label: string; value: string; foot?
   );
 }
 
-/** Los siete indicadores del período. */
+/** Los ocho indicadores del período. */
 export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; filters: ResumenFilters }) {
   const t = summary.totals;
   const preset = detectPreset(filters.createdFrom, filters.createdTo, businessDayKey());
   const delta = deltaLabel(t, preset, filters.createdFrom);
   return (
-    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
+    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Kpi label="Ingresados" value={formatCount(t.created)} foot={delta} href={drill.created(filters)} />
       <Kpi
         label="Resueltos"
@@ -106,6 +106,13 @@ export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; fil
           )}
         </span>
       </div>
+      {/* En 0 no enlaza: con un asesor o un estado cerrado elegido, la bandeja listaría tickets que no contó. */}
+      <Kpi
+        label="Falta por asignar"
+        value={formatCount(t.unassignedOpen)}
+        foot="abiertos sin responsable"
+        href={t.unassignedOpen > 0 ? drill.unassignedOpen(filters) : undefined}
+      />
       {/* esperando-cliente (TKWAIT-R11): fuera de "En plazo" y "Vencidos". Sin enlace: la bandeja no filtra por
           motivo de cierre, y "Cancelados" lista también las otras cancelaciones. */}
       <Kpi
