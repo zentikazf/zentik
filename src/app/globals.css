@@ -264,14 +264,16 @@
 /*
  * Esa tele tampoco aplica `gap` en flex (Chromium < 84): soporte-resumen.tsx lo detecta, marca `.no-flex-gap`
  * y el espacio entre hijos va como margen. En filas que se parten (flex-wrap) se pierde el espacio vertical
- * entre líneas; `ml-auto` sigue empujando a la derecha. Un ícono seguido de texto lleva su margen a la derecha.
+ * entre líneas; `ml-auto` sigue empujando a la derecha. Un ícono (svg o <i>) que abre la fila lleva el margen a su derecha: el texto suelto no se puede seleccionar.
  */
 .no-flex-gap .flex.gap-0\.5:not(.flex-col) > * + *:not(.ml-auto),
 .no-flex-gap .inline-flex.gap-0\.5:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.125rem;
 }
-.no-flex-gap .flex.gap-0\.5:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-0\.5:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-0\.5:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-0\.5:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-0\.5:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-0\.5:not(.flex-col) > i:first-child {
   margin-right: 0.125rem;
 }
 .no-flex-gap .flex-col.gap-0\.5 > * + * {
@@ -281,8 +283,10 @@
 .no-flex-gap .inline-flex.gap-1:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.25rem;
 }
-.no-flex-gap .flex.gap-1:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-1:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-1:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-1:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-1:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-1:not(.flex-col) > i:first-child {
   margin-right: 0.25rem;
 }
 .no-flex-gap .flex-col.gap-1 > * + * {
@@ -292,8 +296,10 @@
 .no-flex-gap .inline-flex.gap-1\.5:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.375rem;
 }
-.no-flex-gap .flex.gap-1\.5:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-1\.5:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-1\.5:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-1\.5:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-1\.5:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-1\.5:not(.flex-col) > i:first-child {
   margin-right: 0.375rem;
 }
 .no-flex-gap .flex-col.gap-1\.5 > * + * {
@@ -303,8 +309,10 @@
 .no-flex-gap .inline-flex.gap-2:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.5rem;
 }
-.no-flex-gap .flex.gap-2:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-2:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-2:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-2:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-2:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-2:not(.flex-col) > i:first-child {
   margin-right: 0.5rem;
 }
 .no-flex-gap .flex-col.gap-2 > * + * {
@@ -314,8 +322,10 @@
 .no-flex-gap .inline-flex.gap-3:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.75rem;
 }
-.no-flex-gap .flex.gap-3:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-3:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-3:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-3:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-3:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-3:not(.flex-col) > i:first-child {
   margin-right: 0.75rem;
 }
 .no-flex-gap .flex-col.gap-3 > * + * {
@@ -325,8 +335,10 @@
 .no-flex-gap .inline-flex.gap-4:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 1rem;
 }
-.no-flex-gap .flex.gap-4:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-4:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-4:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-4:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-4:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-4:not(.flex-col) > i:first-child {
   margin-right: 1rem;
 }
 .no-flex-gap .flex-col.gap-4 > * + * {
@@ -336,15 +348,19 @@
 .no-flex-gap .inline-flex.gap-x-3:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 0.75rem;
 }
-.no-flex-gap .flex.gap-x-3:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-x-3:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-x-3:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-x-3:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-x-3:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-x-3:not(.flex-col) > i:first-child {
   margin-right: 0.75rem;
 }
 .no-flex-gap .flex.gap-x-5:not(.flex-col) > * + *:not(.ml-auto),
 .no-flex-gap .inline-flex.gap-x-5:not(.flex-col) > * + *:not(.ml-auto) {
   margin-left: 1.25rem;
 }
-.no-flex-gap .flex.gap-x-5:not(.flex-col) > svg:only-child,
-.no-flex-gap .inline-flex.gap-x-5:not(.flex-col) > svg:only-child {
+.no-flex-gap .flex.gap-x-5:not(.flex-col) > svg:first-child,
+.no-flex-gap .flex.gap-x-5:not(.flex-col) > i:first-child,
+.no-flex-gap .inline-flex.gap-x-5:not(.flex-col) > svg:first-child,
+.no-flex-gap .inline-flex.gap-x-5:not(.flex-col) > i:first-child {
   margin-right: 1.25rem;
 }
