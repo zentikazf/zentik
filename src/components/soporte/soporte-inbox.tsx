@@ -19,31 +19,24 @@ import {
   type StatusTab,
 } from '@/hooks/use-tickets-filters';
 import {
-  counterFilterPatch,
-  countersFiltered,
-  countersFailure,
   countersQuery,
   createDebouncer,
   hasListFilters,
   statsAfterFailure,
   tabChangePatch,
-  type CounterKey,
   type KeyedStats,
 } from '@/lib/tickets-inbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { TicketCounters, TicketListItem } from '@/types/ticket.types';
+import type { TicketListItem } from '@/types/ticket.types';
 import { InboxHeader } from './inbox-header';
 import { InboxFilters } from './inbox-filters';
 import { InboxEmpty, InboxFooter, InboxSearch, InboxTabs, NewTicketsButton } from './inbox-parts';
 import { TicketRow, TicketRowSkeleton } from './ticket-row';
 import { SOFT } from './soporte-atoms';
-import { InboxCounters } from './inbox-counters';
 import { TicketPane } from './ticket-pane';
 
 const DEFAULT_PAGE_SIZE = 15;
 const POLL_INTERVAL_MS = 60000;
-/** Reintento de los contadores después de un error que no es 403 (B2). */
-const COUNTERS_RETRY_MS = 30000;
 /** Una ráfaga de eventos en vivo es un solo pedido (R4.9, O1). */
 const LIVE_WAIT_MS = 300;
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -86,10 +79,6 @@ export function SoporteInbox() {
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [hasNewTickets, setHasNewTickets] = useState(false);
-  // Contadores (R4): `null` mientras cargan. Un 403 los esconde para siempre (R4.11); otro error, mientras falle (B2).
-  const [counters, setCounters] = useState<TicketCounters | null>(null);
-  const [countersForbidden, setCountersForbidden] = useState(false);
-  const [countersFailures, setCountersFailures] = useState(0);
   // Reloj de la bandeja: el chip de SLA y la hora de la fila se recalculan cada minuto.
   const [now, setNow] = useState(() => new Date());
 
@@ -157,10 +146,9 @@ export function SoporteInbox() {
     [filters, effectiveSort, pageSize],
   );
 
-  // Si los filtros cambian rápido, una respuesta vieja no pisa a la nueva: la lista y los contadores tienen que
+  // Si los filtros cambian rápido, una respuesta vieja no pisa a la nueva: la lista y las pestañas tienen que
   // coincidir (R4.7).
   const listSeq = useRef(0);
-  const countersSeq = useRef(0);
   const statsSeq = useRef(0);
 
   const loadTickets = useCallback(
@@ -190,17 +178,17 @@ export function SoporteInbox() {
     [orgId, backendQuery],
   );
 
-  // Un solo pedido trae los cinco contadores (R4.10), con los filtros de la lista salvo estado y orden (R4.4).
-  // Las pestañas cuentan con esos mismos filtros (S5): cambiar solo de pestaña no vuelve a pedir ninguno de los dos.
-  const countersParams = useMemo(() => countersQuery(filters), [filters]);
-  const countersKey = JSON.stringify(countersParams);
+  // Las pestañas cuentan con los filtros de la lista salvo estado y orden (S5): cambiar solo de pestaña no vuelve a
+  // pedirlas. Los contadores de abiertos se mudaron al Resumen (dueño, 2026-12-21).
+  const statsParams = useMemo(() => countersQuery(filters), [filters]);
+  const statsKey = JSON.stringify(statsParams);
 
   const loadStats = useCallback(async () => {
     if (!orgId) return;
     const seq = ++statsSeq.current;
-    const key = `${orgId}|${countersKey}`;
+    const key = `${orgId}|${statsKey}`;
     try {
-      const res = await ticketService.stats(orgId, countersParams);
+      const res = await ticketService.stats(orgId, statsParams);
       if (seq !== statsSeq.current) return;
       setStats({ key, data: res.data });
     } catch {
@@ -208,27 +196,7 @@ export function SoporteInbox() {
       if (seq === statsSeq.current) setStats((last) => statsAfterFailure(last, key));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, countersKey]);
-
-  const loadCounters = useCallback(async () => {
-    if (!orgId || countersForbidden) return;
-    const seq = ++countersSeq.current;
-    try {
-      const res = await ticketService.counters(orgId, countersParams);
-      if (seq !== countersSeq.current) return;
-      setCounters(res.data);
-      setCountersFailures(0);
-    } catch (err) {
-      if (seq !== countersSeq.current) return;
-      // La bandeja sigue sin el bloque (R4.11). Un 403 no cambia; otro error se vuelve a pedir (B2).
-      if (countersFailure(err instanceof ApiError ? err.statusCode : undefined) === 'forbidden') {
-        setCountersForbidden(true);
-      } else {
-        setCountersFailures((n) => n + 1);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orgId, countersKey, countersForbidden]);
+  }, [orgId, statsKey]);
 
   // Cualquier cambio de filtro o de cantidad por página vuelve a la página 1 (como hoy, sin `page` en la URL).
   useEffect(() => {
@@ -243,18 +211,6 @@ export function SoporteInbox() {
     loadStats();
   }, [loadStats]);
 
-  // Los contadores ignoran estado, orden y página: cambiar de pestaña no los vuelve a pedir.
-  useEffect(() => {
-    loadCounters();
-  }, [loadCounters]);
-
-  // Mientras fallen (no 403), además de los eventos, el modo respaldo y los cambios de filtro, se reintenta solo.
-  useEffect(() => {
-    if (countersFailures === 0) return;
-    const id = setTimeout(() => loadCounters(), COUNTERS_RETRY_MS);
-    return () => clearTimeout(id);
-  }, [countersFailures, loadCounters]);
-
   const handlePageChange = useCallback(
     (target: number) => {
       setLoading(true);
@@ -268,14 +224,13 @@ export function SoporteInbox() {
   // Las funciones de recarga cambian con los filtros y la página: el debouncer llama siempre a las últimas.
   const pageRef = useRef(page);
   pageRef.current = page;
-  const liveRef = useRef({ loadTickets, loadStats, loadCounters });
-  liveRef.current = { loadTickets, loadStats, loadCounters };
+  const liveRef = useRef({ loadTickets, loadStats });
+  liveRef.current = { loadTickets, loadStats };
   const listDirtyRef = useRef(false);
   const [live] = useState(() =>
     createDebouncer(() => {
-      const { loadTickets: reloadList, loadStats: reloadStats, loadCounters: reloadCounters } = liveRef.current;
+      const { loadTickets: reloadList, loadStats: reloadStats } = liveRef.current;
       reloadStats();
-      reloadCounters();
       if (listDirtyRef.current) {
         listDirtyRef.current = false;
         reloadList(pageRef.current);
@@ -325,19 +280,17 @@ export function SoporteInbox() {
     const interval = setInterval(() => {
       loadTickets(pageRef.current);
       loadStats();
-      loadCounters();
     }, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [shouldFallbackPoll, orgId, loadTickets, loadStats, loadCounters]);
+  }, [shouldFallbackPoll, orgId, loadTickets, loadStats]);
 
   // Después de una acción propia (crear, guardar, cancelar, reclasificar): la página actual, los conteos y el
   // badge "Soporte" del menú (#20).
   const afterOwnAction = useCallback(() => {
     loadTickets(pageRef.current);
     loadStats();
-    loadCounters();
     if (orgId) useBadgeStore.getState().refetch('tickets', orgId);
-  }, [loadTickets, loadStats, loadCounters, orgId]);
+  }, [loadTickets, loadStats, orgId]);
 
   // ─── Acciones de la bandeja ───────────────────────────────────────────────
   // Cambia solo la pestaña: asesor y asignación quedan, visibles en los chips.
@@ -347,9 +300,6 @@ export function SoporteInbox() {
     if (value === 'overshoot_desc') applyFilters({ sortBy: 'overshoot', sortOrder: 'desc' });
     else applyFilters({ sortBy: 'resolvedAt', sortOrder: 'desc' });
   };
-
-  // Clic en un contador: vista "Abiertos" con su filtro; el segundo clic lo quita (R4.6).
-  const handleCounter = (key: CounterKey) => applyFilters(counterFilterPatch(filters, key));
 
   // "Limpiar filtros" deja la pestaña activa (D15).
   const clearFilters = () => applyFilters(emptyFilters(activeTab));
@@ -431,14 +381,6 @@ export function SoporteInbox() {
           <header className="shrink-0 space-y-3 px-4 pb-3 pt-4">
             {!tier1 && header}
             <InboxTabs active={activeTab} stats={stats?.data ?? null} onChange={handleTabChange} />
-            {!countersForbidden && countersFailures === 0 && (
-              <InboxCounters
-                counters={counters}
-                filters={filters}
-                filtered={countersFiltered(filters)}
-                onSelect={handleCounter}
-              />
-            )}
             <InboxFilters filters={filters} onApply={applyFilters}>
               <InboxSearch value={filters.search} onChange={(search) => applyFilters({ search })} />
               {activeTab === 'RESOLVED' && (

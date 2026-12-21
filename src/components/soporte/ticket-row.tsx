@@ -2,7 +2,7 @@
 
 import { MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { kanbanLabel, rowTime, slaChip, formatDuration } from '@/lib/tickets-inbox';
+import { kanbanLabel, rowTime, rowSlaChip, formatDuration } from '@/lib/tickets-inbox';
 import { diffMin } from '@/lib/format/humanize-delta';
 import type { StatusTab } from '@/lib/tickets-filters';
 import type { TicketListItem } from '@/types/ticket.types';
@@ -22,13 +22,13 @@ interface TicketRowProps {
 }
 
 /**
- * Fila de la bandeja (R2.5): número, chip de SLA, "Kanban: X" (solo si dice algo distinto, 2A) y hora; el
- * título; estado, criticidad, "cliente · categoría", mensajes y el asignado. En Resuelto, "Resuelto en X" y el
- * resultado del SLA en lugar de Kanban.
+ * Fila de la bandeja (R2.5): número, chip de SLA (sin la cuenta regresiva: solo el vencido), "Kanban: X" (solo si
+ * dice algo distinto, 2A) y hora; el título; estado, criticidad, "cliente · categoría", mensajes y el asignado. En
+ * Resuelto, "Resuelto en X" y el resultado del SLA en lugar de Kanban.
  */
 export function TicketRow({ ticket, tab, selected, now, onOpen }: TicketRowProps) {
   const isResolvedTab = tab === 'RESOLVED';
-  const chip = slaChip(ticket, now);
+  const chip = rowSlaChip(ticket, now);
   const kanban = isResolvedTab ? null : kanbanLabel(ticket.status, ticket.task?.boardColumn?.mappedStatus);
   // Igual que la bandeja de hoy: el tiempo total de resolución (creación → cierre), en Resuelto.
   const resolutionMin = isResolvedTab && ticket.closedAt ? diffMin(ticket.createdAt, ticket.closedAt) : 0;

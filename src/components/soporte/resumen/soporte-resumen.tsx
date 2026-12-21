@@ -6,12 +6,16 @@ import { BarChart3, Plus, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NewTicketDialog } from '@/components/tickets/new-ticket-dialog';
+import { InboxCounters } from '@/components/soporte/inbox-counters';
 import { SoporteSectionHeader } from '@/components/soporte/soporte-section-header';
 import { ApiError, getToken } from '@/lib/api-client';
 import { businessDayKey } from '@/lib/business-time';
+import { emptyFilters } from '@/lib/tickets-filters';
+import { countersFailure } from '@/lib/tickets-inbox';
 import { cn } from '@/lib/utils';
 import {
   dailyCsvPath,
+  drill,
   parseResumenParams,
   resumenSearch,
   summaryQuery,
@@ -23,11 +27,16 @@ import { toast } from '@/hooks/use-toast';
 import { useOrg } from '@/providers/org-provider';
 import { ticketService, type TicketsSummary } from '@/services/ticket.service';
 import { useBadgeStore } from '@/stores/use-badge-store';
+import type { TicketCounters } from '@/types/ticket.types';
 import { ResumenFiltersBar, type CsvKind } from './resumen-filters';
 import { DailyChart, SEGMENT_LABELS, SegmentSwatch } from './resumen-chart';
 import { ByAssignee, ByClient, CardHead, ResumenKpis, StatusStrip } from './resumen-parts';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+/** Reintento de los contadores de abiertos después de un error que no es 403 (B2). */
+const COUNTERS_RETRY_MS = 30000;
+/** Los contadores de abiertos no aplican los filtros del Resumen (2A): ninguno queda marcado. */
+const NO_FILTERS = emptyFilters('all');
 
 /** La tele LG (webOS 5/6, Chromium < 84) ignora `gap` en flex; con `.no-flex-gap`, globals.css separa con márgenes. */
 function flexGapUnsupported(): boolean {
@@ -98,6 +107,37 @@ export function SoporteResumen() {
 
   const reload = () => setReloadKey((k) => k + 1);
 
+  // Tickets abiertos ahora (dueño, 2026-12-21: 1A, 2A), sin los filtros del Resumen. `null` mientras cargan. Un 403
+  // los esconde para siempre (R4.11); otro error, mientras falle, y se vuelven a pedir solos (B2).
+  const [counters, setCounters] = useState<TicketCounters | null>(null);
+  const [countersError, setCountersError] = useState<'forbidden' | 'retry' | null>(null);
+  const [countersAttempt, setCountersAttempt] = useState(0);
+  const countersForbidden = countersError === 'forbidden';
+
+  useEffect(() => {
+    if (!orgId || countersForbidden) return;
+    let stale = false;
+    ticketService
+      .counters(orgId)
+      .then((res) => {
+        if (stale) return;
+        setCounters(res.data);
+        setCountersError(null);
+      })
+      .catch((err) => {
+        if (!stale) setCountersError(countersFailure(err instanceof ApiError ? err.statusCode : undefined));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [orgId, reloadKey, countersAttempt, countersForbidden]);
+
+  useEffect(() => {
+    if (countersError !== 'retry') return;
+    const id = setTimeout(() => setCountersAttempt((n) => n + 1), COUNTERS_RETRY_MS);
+    return () => clearTimeout(id);
+  }, [countersError, countersAttempt]);
+
   // Después del alta: el resumen y el badge "Soporte" del menú (#20).
   const afterCreate = () => {
     reload();
@@ -163,6 +203,21 @@ export function SoporteResumen() {
           />
         }
       />
+
+      {/* Arriba de los filtros: estos números no dependen de ellos. */}
+      {countersError === null && (
+        <section aria-labelledby="resumen-abiertos" className="space-y-2">
+          <h2 id="resumen-abiertos" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Abiertos ahora
+          </h2>
+          <InboxCounters
+            counters={counters}
+            filters={NO_FILTERS}
+            filtered={false}
+            onSelect={(key) => router.push(drill.openCounter(key))}
+          />
+        </section>
+      )}
 
       <ResumenFiltersBar
         filters={filters}
