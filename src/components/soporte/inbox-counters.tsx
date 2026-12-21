@@ -25,8 +25,8 @@ interface InboxCountersProps {
 
 /**
  * Contadores de tickets abiertos (R4, D1): Abiertos, Sin asignar y Asignados, y los desplegables Por cliente y
- * Por asesor. El clic lleva a la vista "Abiertos" con ese filtro; el elegido queda marcado (`aria-pressed`) y un
- * segundo clic lo quita.
+ * Por asesor. Viven en el Resumen desde el 2026-12-21 (antes, en la bandeja): `onSelect` decide qué hace el clic.
+ * Un contador activo en `filters` queda marcado (`aria-pressed`).
  */
 export function InboxCounters({ counters, filters, filtered, onSelect }: InboxCountersProps) {
   const stats: { key: CounterKey; label: string; value: number | undefined }[] = [
@@ -63,7 +63,8 @@ export function InboxCounters({ counters, filters, filtered, onSelect }: InboxCo
                 className={cn(
                   'grid min-w-0 gap-0.5 rounded-lg px-3 py-2 text-left transition-colors',
                   'hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                  pressed && 'bg-muted ring-1 ring-inset ring-border',
+                  // Sin fondo explícito, el navegador viejo de la tele pinta el gris nativo del botón.
+                  pressed ? 'bg-muted ring-1 ring-inset ring-border' : 'bg-transparent',
                 )}
               >
                 {value === undefined ? (
@@ -158,7 +159,7 @@ function CounterMenu({
           'flex h-[30px] min-w-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium transition-colors',
           'hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           'data-[state=open]:bg-muted data-[state=open]:text-foreground',
-          selectedName ? 'bg-muted text-foreground' : 'text-muted-foreground',
+          selectedName ? 'bg-muted text-foreground' : 'bg-transparent text-muted-foreground',
         )}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden />
