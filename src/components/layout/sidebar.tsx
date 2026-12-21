@@ -188,7 +188,12 @@ export function Sidebar({ isOpen, onClose, onToggle }: SidebarProps) {
  >
  {/* Logo */}
  <div className="flex h-14 items-center border-b border-sidebar-border px-4">
- <img src="https://onnix.com.py/assets/img/logo.svg" alt="Onnix" className="h-8 w-auto shrink-0" />
+ {/* Logo e isotipo oficiales de ONNIX en negro; en modo oscuro se invierten. Colapsado no entra el logo ancho. */}
+ {collapsed ? (
+ <img src="/brand/onnix-isotipo.png" alt="Onnix" width={96} height={96} className="h-8 w-8 shrink-0 dark:invert" />
+ ) : (
+ <img src="/brand/onnix-logo.png" alt="Onnix" width={362} height={96} className="h-8 w-auto shrink-0 dark:invert" />
+ )}
  </div>
 
  {/* Navigation */}
@@ -307,7 +312,7 @@ export function Sidebar({ isOpen, onClose, onToggle }: SidebarProps) {
  >
  <Menu className="h-5 w-5"/>
  </button>
- <img src="https://onnix.com.py/assets/img/logo.svg" alt="Onnix" className="h-7 w-auto" />
+ <img src="/brand/onnix-logo.png" alt="Onnix" width={362} height={96} className="h-7 w-auto dark:invert" />
  </div>
  </div>
 
@@ -328,7 +333,7 @@ export function Sidebar({ isOpen, onClose, onToggle }: SidebarProps) {
  >
  {/* Drawer header */}
  <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4">
- <img src="https://onnix.com.py/assets/img/logo.svg" alt="Onnix" className="h-8 w-auto" />
+ <img src="/brand/onnix-logo.png" alt="Onnix" width={362} height={96} className="h-8 w-auto dark:invert" />
  <button
  onClick={onClose}
  className="flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent"
