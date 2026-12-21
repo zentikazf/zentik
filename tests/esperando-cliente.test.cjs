@@ -132,10 +132,12 @@ test("[TKWAIT-R12] el Resumen filtra «Esperando al cliente» y su número lleva
   assert.equal(landed.status, "WAITING_CLIENT");
   assert.equal(f.buildBackendQuery(landed).status, "WAITING_CLIENT");
 
-  // La pestaña de la bandeja, con el conteo de /stats, aparece si hay tickets en espera o si está elegida.
+  // La pestaña de la bandeja, con el conteo de /stats, aparece si hay tickets en espera o si está elegida. Dice
+  // «En espera» para que las seis pestañas entren en una línea (dueño, 2026-12-21: 3A); el estado sigue llamándose
+  // «Esperando al cliente».
   const STATS = { OPEN: 9, IN_PROGRESS: 22, IN_REVIEW: 0, RESOLVED: 94, CLOSED: 3, WAITING_CLIENT: 4, TOTAL: 132 };
   const tabs = i.statusTabs("OPEN", STATS).map((t) => [t.value, t.label, t.count]);
-  assert.deepEqual(tabs[2], ["WAITING_CLIENT", "Esperando al cliente", 4]);
+  assert.deepEqual(tabs[2], ["WAITING_CLIENT", "En espera", 4]);
   const none = { ...STATS, WAITING_CLIENT: 0 };
   assert.equal(i.statusTabs("OPEN", none).some((t) => t.value === "WAITING_CLIENT"), false);
   assert.equal(i.statusTabs("WAITING_CLIENT", none).some((t) => t.value === "WAITING_CLIENT"), true);
