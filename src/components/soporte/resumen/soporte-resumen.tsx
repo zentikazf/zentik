@@ -29,6 +29,18 @@ import { ByAssignee, ByClient, CardHead, ResumenKpis, StatusStrip } from './resu
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+/** La tele LG (webOS 5/6, Chromium < 84) ignora `gap` en flex; con `.no-flex-gap`, globals.css separa con márgenes. */
+function flexGapUnsupported(): boolean {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';
+  probe.appendChild(document.createElement('div'));
+  probe.appendChild(document.createElement('div'));
+  document.body.appendChild(probe);
+  const unsupported = probe.scrollHeight !== 1;
+  document.body.removeChild(probe);
+  return unsupported;
+}
+
 /**
  * Soporte › Resumen (S6, cupo 1): los números del período de ingreso con sus filtros. El estado vive en la URL
  * de esta página, con los nombres de parámetro de la bandeja; cada número abre la bandeja filtrada (FC5).
@@ -54,6 +66,8 @@ export function SoporteResumen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [noFlexGap, setNoFlexGap] = useState(false);
+  useEffect(() => setNoFlexGap(flexGapUnsupported()), []);
 
   useEffect(() => {
     if (!orgId) return;
@@ -131,7 +145,8 @@ export function SoporteResumen() {
   };
 
   return (
-    <div className="space-y-6">
+    // `resumen-compat`: colores en hex para navegadores sin oklch() (globals.css).
+    <div className={cn('resumen-compat space-y-6', noFlexGap && 'no-flex-gap')}>
       <SoporteSectionHeader
         active="resumen"
         meta={updatedAt && <span className="font-mono text-xs text-muted-foreground">{updatedLabel(updatedAt)}</span>}
