@@ -45,7 +45,8 @@ function WelcomeChangePasswordModal({ onComplete, userName }: { onComplete: () =
     {step === 'welcome' ? (
      <div className="text-center">
       <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-primary-foreground text-xl font-bold shadow-lg">
-       <img src="https://onnix.com.py/assets/img/logo.svg" alt="Onnix" className="h-8 w-8" />
+       {/* Isotipo negro sobre el cuadrado `bg-primary`: blanco en claro (fondo oscuro), negro en oscuro. */}
+       <img src="/brand/onnix-isotipo.png" alt="Onnix" width={96} height={96} className="h-8 w-8 invert dark:invert-0" />
       </div>
       <h2 className="text-2xl font-bold text-card-foreground">
        Bienvenido{userName ? `, ${userName.split(' ')[0]}` : ''}!
@@ -66,7 +67,7 @@ function WelcomeChangePasswordModal({ onComplete, userName }: { onComplete: () =
     ) : (
      <>
       <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-       <img src="https://onnix.com.py/assets/img/logo.svg" alt="Onnix" className="h-8 w-8" />
+       <img src="/brand/onnix-isotipo.png" alt="Onnix" width={96} height={96} className="h-8 w-8 invert dark:invert-0" />
       </div>
       <h2 className="mt-4 text-center text-xl font-semibold text-card-foreground">
        Crea tu contrasena
