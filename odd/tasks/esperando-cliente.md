@@ -58,3 +58,4 @@ R3, R7 and R9 need no front code: the backend records the first response and sen
   - 4A: the dashboard modal shows a WAITING_CLIENT card (5 columns); with a backend without R22 the card is skipped instead of crashing.
   - Evidence: RED 5 failures (3 new tests + the 2 updated link tests) before the code; GREEN `node --test` 144/144, `pnpm exec tsc --noEmit` 0 errors. Screens not checked visually (they need the backend running).
 
+- L7 (2026-12-21, owner, verbatim): "3A (recomendada): todas en una línea, con "En espera" en lugar de "Esperando al cliente" y un poco más compactas. Lo compruebo con captura." The inbox status tab now reads "En espera" so the six tabs fit on one line in the 540 px column (it overflowed with a scrollbar whenever there were waiting tickets). The status name, the selector and the timeline keep "Esperando al cliente". Test `[TKWAIT-R12]` updated (RED before the change), `node --test` 174/174, captures at 1280 and 1024 px.

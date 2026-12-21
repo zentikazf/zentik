@@ -206,7 +206,8 @@ const STATUS_TABS: { value: StatusTab; label: string }[] = [
   { value: 'ACTIVE_OR_WAITING', label: 'Abiertos y en espera' },
   { value: 'OPEN', label: 'Nuevo' },
   { value: 'IN_PROGRESS', label: 'En curso' },
-  { value: 'WAITING_CLIENT', label: 'Esperando al cliente' },
+  // Corto para que las seis pestañas entren en una línea (dueño, 2026-12-21); el estado es «Esperando al cliente».
+  { value: 'WAITING_CLIENT', label: 'En espera' },
   { value: 'IN_REVIEW', label: 'En revisión' },
   { value: 'RESOLVED', label: 'Resuelto' },
   { value: 'CLOSED', label: 'Cancelados' },
@@ -215,7 +216,8 @@ const STATUS_TABS: { value: StatusTab; label: string }[] = [
 /**
  * Pestañas visibles con su conteo de `/stats` (`null` mientras carga). "Todos" (a donde llegan los enlaces del
  * Resumen), "Abiertos" (Nuevo + En curso) y "Abiertos y en espera" (la abre "siguen abiertos" del Resumen)
- * aparecen solo mientras están activas; "Esperando al cliente" y "En revisión" (tombstone) también si tienen tickets.
+ * aparecen solo mientras están activas; "En espera" (Esperando al cliente) y "En revisión" (tombstone) también si
+ * tienen tickets.
  */
 export function statusTabs(
   active: StatusTab,

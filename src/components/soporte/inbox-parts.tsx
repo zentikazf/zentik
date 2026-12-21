@@ -30,7 +30,9 @@ export function InboxTabs({
     <div
       role="tablist"
       aria-label="Estados"
-      className="flex w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1"
+      // Compacta: las seis pestañas (con "En espera") entran en una línea en la columna de 540 px. Más angosto
+      // (celular), se desliza de costado.
+      className="flex w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-1"
     >
       {statusTabs(active, stats).map((t) => {
         const selected = t.value === active;
@@ -43,7 +45,7 @@ export function InboxTabs({
             aria-selected={selected}
             onClick={() => onChange(t.value)}
             className={cn(
-              'inline-flex flex-1 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors',
+              'inline-flex flex-1 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-medium transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               selected ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
             )}
