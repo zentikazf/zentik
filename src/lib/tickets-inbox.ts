@@ -372,6 +372,15 @@ export function slaChip(t: SlaFields, now: Date, opts: { long?: boolean } = {}):
   };
 }
 
+/**
+ * Chip de SLA de la fila de la bandeja: sin la cuenta regresiva, ni lejos ni cerca del plazo (dueño, 2026-12-21).
+ * El vencido y el resultado de un resuelto quedan; la cuenta regresiva se ve en el ticket.
+ */
+export function rowSlaChip(t: SlaFields, now: Date): SlaChip {
+  const chip = slaChip(t, now);
+  return chip.state === 'ok' || chip.state === 'risk' ? { state: 'none', label: '', which: null } : chip;
+}
+
 // ─── Tarjeta SLA del ticket (R3.6) ────────────────────────────────────────
 
 export interface SlaLine {

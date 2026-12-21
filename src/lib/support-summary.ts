@@ -7,7 +7,7 @@
 
 import { toBusinessDateTimeInput } from '@/lib/business-time';
 import { addDaysKey, daysInRange, formatDayKey, presetRange, type PeriodPreset } from '@/lib/support-period';
-import { formatDuration } from '@/lib/tickets-inbox';
+import { counterFilterPatch, formatDuration, type CounterKey } from '@/lib/tickets-inbox';
 import {
   BREACHED_OUTCOMES,
   buildBackendQuery,
@@ -160,6 +160,14 @@ export const drill = {
   /** `null` es "Sin asignar". */
   assignee: (f: ResumenFilters, userId: string | null) =>
     drillHref(f, userId ? { assigneeId: userId } : { assigneeId: null, assignment: 'UNASSIGNED' }),
+  /**
+   * Un contador de abiertos ahora: la vista «Abiertos» de Soporte con su filtro. Sin los filtros del Resumen, que
+   * esos contadores no aplican (dueño, 2026-12-21: 2A).
+   */
+  openCounter: (key: CounterKey) => {
+    const none = emptyFilters('all');
+    return `/tickets?${serializeFilters({ ...none, ...counterFilterPatch(none, key) })}`;
+  },
 };
 
 // ─── Textos de los números ──────────────────────────────────────────────────
