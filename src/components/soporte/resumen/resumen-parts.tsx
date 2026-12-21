@@ -17,7 +17,7 @@ import {
 import { STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
 import { AssigneeAvatar, StatusIcon } from '@/components/soporte/soporte-atoms';
 import type { TicketsSummary } from '@/services/ticket.service';
-import type { TicketStatus } from '@/types/ticket.types';
+import type { TicketCounters, TicketStatus } from '@/types/ticket.types';
 
 // Piezas del Resumen de Soporte (S6): indicadores, franja por estado, "Por cliente" y "Por asesor". Cada número
 // que lleva a la bandeja es un enlace con los filtros del Resumen (FC5).
@@ -25,6 +25,9 @@ import type { TicketStatus } from '@/types/ticket.types';
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background';
 const EYEBROW = 'text-[11px] font-medium uppercase tracking-wide text-muted-foreground';
 const CARD = 'rounded-xl border border-border bg-card';
+/** Título de un indicador: siempre ocupa dos renglones, así los números de una fila quedan alineados aunque
+ *  alguno ("Cerrados por inactividad") se parta. */
+const KPI_LABEL = cn(EYEBROW, 'min-h-8 leading-4');
 
 /** Número grande con las unidades chicas: "6h 40m", "94,5 %". */
 function KpiValue({ text, className }: { text: string; className?: string }) {
@@ -47,7 +50,7 @@ function KpiValue({ text, className }: { text: string; className?: string }) {
 function Kpi({ label, value, foot, href }: { label: string; value: string; foot?: ReactNode; href?: string }) {
   const body = (
     <>
-      <span className={EYEBROW}>{label}</span>
+      <span className={KPI_LABEL}>{label}</span>
       <KpiValue text={value} />
       {foot && <span className="font-mono text-xs text-muted-foreground">{foot}</span>}
     </>
@@ -61,13 +64,25 @@ function Kpi({ label, value, foot, href }: { label: string; value: string; foot?
   );
 }
 
-/** Los ocho indicadores del período. */
-export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; filters: ResumenFilters }) {
+/**
+ * Los indicadores del período, más Abiertos y Asignados de ahora (dueño, 2026-12-21), que no dependen de los
+ * filtros del Resumen. `open`: `null` mientras cargan o si fallan ("—", sin enlace); `undefined` si el rol no
+ * los ve (403), y entonces esas dos tarjetas no aparecen.
+ */
+export function ResumenKpis({
+  summary,
+  filters,
+  open,
+}: {
+  summary: TicketsSummary;
+  filters: ResumenFilters;
+  open: TicketCounters | null | undefined;
+}) {
   const t = summary.totals;
   const preset = detectPreset(filters.createdFrom, filters.createdTo, businessDayKey());
   const delta = deltaLabel(t, preset, filters.createdFrom);
   return (
-    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
       <Kpi label="Ingresados" value={formatCount(t.created)} foot={delta} href={drill.created(filters)} />
       <Kpi
         label="Resueltos"
@@ -84,7 +99,7 @@ export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; fil
       />
       {/* Dos enlaces: los vencidos del período y los que siguen abiertos. */}
       <div className={cn(CARD, 'grid content-start gap-2 p-4')}>
-        <span className={EYEBROW}>Vencidos</span>
+        <span className={KPI_LABEL}>Vencidos</span>
         {t.breached > 0 ? (
           <Link
             href={drill.breached(filters)}
@@ -106,6 +121,14 @@ export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; fil
           )}
         </span>
       </div>
+      {open !== undefined && (
+        <Kpi
+          label="Abiertos"
+          value={open ? formatCount(open.total) : '—'}
+          foot="ahora · nuevos y en curso"
+          href={open ? drill.openCounter({ kind: 'total' }) : undefined}
+        />
+      )}
       {/* En 0 no enlaza: con un asesor o un estado cerrado elegido, la bandeja listaría tickets que no contó. */}
       <Kpi
         label="Falta por asignar"
@@ -113,6 +136,14 @@ export function ResumenKpis({ summary, filters }: { summary: TicketsSummary; fil
         foot="abiertos sin responsable"
         href={t.unassignedOpen > 0 ? drill.unassignedOpen(filters) : undefined}
       />
+      {open !== undefined && (
+        <Kpi
+          label="Asignados"
+          value={open ? formatCount(open.assigned) : '—'}
+          foot="ahora · con responsable"
+          href={open ? drill.openCounter({ kind: 'assigned' }) : undefined}
+        />
+      )}
       {/* esperando-cliente (TKWAIT-R11): fuera de "En plazo" y "Vencidos". Sin enlace: la bandeja no filtra por
           motivo de cierre, y "Cancelados" lista también las otras cancelaciones. */}
       <Kpi
