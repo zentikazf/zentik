@@ -6,16 +6,13 @@ import { BarChart3, Plus, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NewTicketDialog } from '@/components/tickets/new-ticket-dialog';
-import { InboxCounters } from '@/components/soporte/inbox-counters';
 import { SoporteSectionHeader } from '@/components/soporte/soporte-section-header';
 import { ApiError, getToken } from '@/lib/api-client';
 import { businessDayKey } from '@/lib/business-time';
-import { emptyFilters } from '@/lib/tickets-filters';
 import { countersFailure } from '@/lib/tickets-inbox';
 import { cn } from '@/lib/utils';
 import {
   dailyCsvPath,
-  drill,
   parseResumenParams,
   resumenSearch,
   summaryQuery,
@@ -35,8 +32,6 @@ import { ByAssignee, ByClient, CardHead, ResumenKpis, StatusStrip } from './resu
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 /** Reintento de los contadores de abiertos después de un error que no es 403 (B2). */
 const COUNTERS_RETRY_MS = 30000;
-/** Los contadores de abiertos no aplican los filtros del Resumen (2A): ninguno queda marcado. */
-const NO_FILTERS = emptyFilters('all');
 
 /** La tele LG (webOS 5/6, Chromium < 84) ignora `gap` en flex; con `.no-flex-gap`, globals.css separa con márgenes. */
 function flexGapUnsupported(): boolean {
@@ -107,8 +102,9 @@ export function SoporteResumen() {
 
   const reload = () => setReloadKey((k) => k + 1);
 
-  // Tickets abiertos ahora (dueño, 2026-12-21: 1A, 2A), sin los filtros del Resumen. `null` mientras cargan. Un 403
-  // los esconde para siempre (R4.11); otro error, mientras falle, y se vuelven a pedir solos (B2).
+  // Abiertos y Asignados de ahora (dueño, 2026-12-21: 2A, tarjetas de los indicadores), sin los filtros del Resumen.
+  // `null` mientras cargan. Un 403 los esconde para siempre (R4.11); otro error, mientras falle, y se vuelven a
+  // pedir solos (B2).
   const [counters, setCounters] = useState<TicketCounters | null>(null);
   const [countersError, setCountersError] = useState<'forbidden' | 'retry' | null>(null);
   const [countersAttempt, setCountersAttempt] = useState(0);
@@ -204,21 +200,6 @@ export function SoporteResumen() {
         }
       />
 
-      {/* Arriba de los filtros: estos números no dependen de ellos. */}
-      {countersError === null && (
-        <section aria-labelledby="resumen-abiertos" className="space-y-2">
-          <h2 id="resumen-abiertos" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Abiertos ahora
-          </h2>
-          <InboxCounters
-            counters={counters}
-            filters={NO_FILTERS}
-            filtered={false}
-            onSelect={(key) => router.push(drill.openCounter(key))}
-          />
-        </section>
-      )}
-
       <ResumenFiltersBar
         filters={filters}
         onApply={applyFilters}
@@ -245,7 +226,11 @@ export function SoporteResumen() {
       ) : (
         // Mientras llega el período nuevo queda el anterior, atenuado.
         <div aria-busy={loading} className={cn('space-y-6 transition-opacity', loading && 'opacity-60')}>
-          <ResumenKpis summary={summary} filters={filters} />
+          <ResumenKpis
+            summary={summary}
+            filters={filters}
+            open={countersForbidden ? undefined : countersError ? null : counters}
+          />
 
           <section aria-labelledby="resumen-por-dia" className="rounded-xl border border-border bg-card p-4">
             <CardHead id="resumen-por-dia" title="Ingresos por día" hint="Clic en un día para verlo en Soporte">

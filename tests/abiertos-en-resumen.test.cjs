@@ -1,6 +1,8 @@
 // Dueño, 2026-12-21 (1A, 2A, 3A): los contadores de abiertos (Abiertos, Sin asignar, Asignados, Por cliente y
 // Por asesor) pasan de Soporte al Resumen y no dependen de sus filtros; la fila de la bandeja ya no muestra la
 // cuenta regresiva del SLA, pero sí el vencido y el resultado de un resuelto.
+// Dueño, 2026-12-21, más tarde: Abiertos y Asignados pasan a ser tarjetas junto a los indicadores; queda
+// "Falta por asignar" y no hay "Sin asignar" (es lo mismo). Por cliente y Por asesor salen (2A).
 // El reloj del proceso no es el de Paraguay: si una regla usa la hora del dispositivo, estos tests fallan.
 process.env.TZ = "Europe/Madrid";
 const { test } = require("node:test");
@@ -66,12 +68,19 @@ test("cada contador del Resumen abre la vista Abiertos de Soporte con su filtro,
   assert.deepEqual(query(drill.openCounter({ kind: "assignee", id: "u1" })), { status: "ACTIVE", assigneeId: "u1" });
 });
 
-test("los contadores de abiertos están en el Resumen, sin sus filtros, y ya no en Soporte", () => {
+test("Abiertos y Asignados son tarjetas del Resumen, sin sus filtros, y ya no están en Soporte", () => {
   const src = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
   const inbox = src("src/components/soporte/soporte-inbox.tsx");
   const resumen = src("src/components/soporte/resumen/soporte-resumen.tsx");
+  const parts = src("src/components/soporte/resumen/resumen-parts.tsx");
   assert.doesNotMatch(inbox, /InboxCounters|ticketService\s*\.counters/);
-  assert.match(resumen, /<InboxCounters\b/);
   assert.match(resumen, /ticketService\s*\.counters\(orgId\)/); // sin filtros del Resumen (2A)
+  // Ni el bloque "Abiertos ahora" ni los desplegables Por cliente / Por asesor.
+  assert.doesNotMatch(resumen, /InboxCounters|Abiertos ahora/);
+  assert.match(resumen, /<ResumenKpis\b[^>]*\bopen=/);
+  assert.match(parts, /label="Abiertos"[\s\S]*?drill\.openCounter\(\{ kind: 'total' \}\)/);
+  assert.match(parts, /label="Asignados"[\s\S]*?drill\.openCounter\(\{ kind: 'assigned' \}\)/);
+  assert.match(parts, /label="Falta por asignar"/);
+  assert.doesNotMatch(parts, /label="Sin asignar"/);
   assert.match(src("src/components/soporte/ticket-row.tsx"), /rowSlaChip\(ticket, now\)/);
 });
