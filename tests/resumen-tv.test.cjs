@@ -86,6 +86,24 @@ test("[STACK-R8] the TV stylesheet has a rule for every class the Resumen page a
   assert.deepEqual(classes.filter((c) => !defined.has(c)), [], `run pnpm tv-css: ${SHEET} is out of date`);
 });
 
+test("[STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates", async () => {
+  const generator = await import(pathToFileURL(path.resolve("scripts/build-tv-css.mjs")).href);
+  const committed = fs.readFileSync(SHEET, "utf8").replace(/\r\n/g, "\n");
+  assert.ok(committed === (await generator.buildTvCss()), `run pnpm tv-css: ${SHEET} is out of date`);
+});
+
+test("[STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors", () => {
+  const postcss = require("postcss");
+  const decls = new Set();
+  postcss.parse(fs.readFileSync(SHEET, "utf8")).walkDecls((d) => {
+    if (d.parent.type === "rule") d.parent.selectors.forEach((s) => decls.add(`${s}|${d.prop}|${d.value}`));
+  });
+  const sides = [...decls].filter((k) => /^\.resumen-tv [^|]*\|border-(top|right|bottom|left)-color\|/.test(k));
+  assert.ok(sides.length > 0, "no one-side border colors in the TV stylesheet");
+  const lost = sides.filter((k) => !decls.has(k.replace(/^\.resumen-tv /, ".resumen-tv.dark ")));
+  assert.deepEqual(lost, [], "the dark copy repeats border-color, so it must repeat these one-side colors too");
+});
+
 test("[STACK-R8] the TV stylesheet applies the dark: classes inside html.dark", () => {
   const sheet = fs.readFileSync(SHEET, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const darkRules = [...sheet.matchAll(/([^{}@;]+)\{/g)]

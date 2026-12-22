@@ -2140,6 +2140,12 @@ html.resumen-tv {
 .resumen-tv.dark .border-warning\/40 {
   border-color: #fe9a0066;
 }
+.resumen-tv.dark .border-l-transparent {
+  border-left-color: transparent;
+}
+.resumen-tv.dark .border-t-transparent {
+  border-top-color: transparent;
+}
 .resumen-tv.dark .bg-\[color-mix\(in_oklab\2c var\(--destructive\)_12\%\2c transparent\)\] {
   background-color: #ff64671f;
 }

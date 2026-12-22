@@ -40,7 +40,7 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
   - codemod;
   - move `tailwind.config.ts` into `globals.css`.
 - [x] T7 (STACK-R6, STACK-R7, STACK-R8, STACK-R9) [inline, RED L18, GREEN L21, commit 018db0f, assess medium `under_budget`]: `tv-compat` detection, TV stylesheet generator, coverage test.
-- [ ] T8 (STACK-R5) [inline, evidence L22-L24; waits for the owner on the opacity classes]: compare all 78 pages, plus the TV-mode capture.
+- [x] T8 (STACK-R5) [inline, evidence L22-L25, commit 9a890be]: compare all 78 pages, plus the TV-mode capture.
 - [ ] T9 (STACK-R10): owner checks the Vercel preview on the real TV.
 - [ ] T10: `/cto-flow:verify actualizacion-stack`, then close and promote to main.
 
@@ -144,3 +144,12 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
   - Opacity classes: 18530 elements in the demo org and 17706 in the test org change only their alpha (owner decision, L22).
   - TV capture: normal and TV mode differ only in flex `gap` replaced by margins, `rounded-full` written as 9999px, and the sizes that follow from those; no color differs. The dark logo is pixel-identical in both modes.
   - Checks: full `node --test` 186/186; `pnpm build` exit 0.
+- L25 (2026-12-22, owner decision on the opacity classes, verbatim): "1 quiero yo pero decime que es t6 y t7 por favor". Answer to "¿'Todo correcto' quiere decir 1A (quedarse con los colores con opacidad) ...?": option 1A, keep the 112 opacity classes that Tailwind 4 now generates. For STACK-R5 this is the owner's approval of that difference; it goes into the verify report. Decision 2 (the open T6 review) still pending.
+- L26 (2026-12-22, owner decision on the T6 review, verbatim): "2a y despues continuemos con que era?". Option 2A: release the open T6 review and review T6 and T7 together.
+  - Released `review-50c511b4800eaec3` (`gentle-ai review abandon`, reason `operator_disposition`, discarded work: risk and reliability results, R3-001 present).
+  - T6..T8 as one candidate (398b750..9a890be, 4490 lines) stopped at START with `lens_context_budget_exceeded`; no authority created. T6 alone had already been through risk (no blocker) and reliability (only R3-001, fixed by T7).
+  - Reviewing T7+T8 (3b7e85c..9a890be, 3246 lines, medium): consent granted per the owner's standing preference and 2A; lineage `review-b003a60dd80ed522`, lenses risk and reliability.
+- L27 (2026-12-22, review of T7+T8): `review-b003a60dd80ed522` approved and acknowledged (`gentle-ai.review-acknowledged/v1`). Risk: no finding. Reliability: two non-blocking warnings, both fixed:
+  - R3-001 (`scripts/build-tv-css.mjs:331-342`): in TV dark mode `border-t-transparent` and `border-l-transparent` were lost (a spinner becomes a closed ring), because the dark copy repeated `border-color` but not the one-side colors. RED: new `[STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors` listed both. GREEN: when the dark copy repeats a shorthand it also repeats its longhands (`border-top-color`...); the sheet gains only those two dark rules.
+  - R3-002 (`tests/resumen-tv.test.cjs:72-87`): the coverage test did not catch a stale sheet whose values changed. New `[STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates`; RED observed after the generator fix and before regenerating, GREEN after `pnpm tv-css`.
+  - Full `node --test`: 188/188.

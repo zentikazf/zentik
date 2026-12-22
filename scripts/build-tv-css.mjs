@@ -340,6 +340,15 @@ export async function buildTvCss() {
       darkProps.add(d.prop);
     }
   });
+  // A shorthand repeated in dark (`border-color`) would reset the longhands of rules that stay light-only
+  // (`border-t-transparent`), so its longhands (`border-top-color`) are repeated too.
+  const lightProps = new Set([...lightValues.keys()].map((key) => key.slice(key.lastIndexOf('|') + 1)));
+  for (const shorthand of [...darkProps].filter((prop) => !prop.startsWith('--') && prop.includes('-'))) {
+    const [first, last] = [shorthand.split('-')[0], shorthand.split('-').at(-1)];
+    for (const prop of lightProps) {
+      if (prop !== shorthand && prop.startsWith(`${first}-`) && prop.endsWith(`-${last}`)) darkProps.add(prop);
+    }
+  }
 
   const keyframes = new Set();
   light.walkAtRules(/keyframes$/, (at) => {
