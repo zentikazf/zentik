@@ -46,6 +46,26 @@ test("[STACK-R7] the TV stylesheet uses only hex colors and no syntax the TV ign
   assert.equal(fn && fn[0], null, `${SHEET} has a non-hex color`);
 });
 
+test("the TV stylesheet spells inset out as top, right, bottom and left (Chromium < 87 has no inset)", () => {
+  const postcss = require("postcss");
+  const insets = [];
+  postcss.parse(fs.readFileSync(SHEET, "utf8")).walkDecls("inset", (d) => insets.push(`${d.parent.selector} { inset: ${d.value} }`));
+  assert.deepEqual(insets, []);
+  assert.match(fs.readFileSync(SHEET, "utf8"), /\.resumen-tv \.inset-0 \{\s*top: 0px;\s*right: 0px;\s*bottom: 0px;\s*left: 0px;?\s*\}/);
+});
+
+test("tw3Spelling() gives the Tailwind 3 name of a Tailwind 4 class", async () => {
+  const { tw3Spelling } = await import(pathToFileURL(path.resolve("scripts/build-tv-css.mjs")).href);
+  assert.equal(tw3Spelling("focus-visible:outline-hidden"), "focus-visible:outline-none");
+  assert.equal(tw3Spelling("backdrop-blur-xs"), "backdrop-blur-sm");
+  assert.equal(tw3Spelling("z-100"), "z-[100]");
+  assert.equal(tw3Spelling("h-(--radix-select-trigger-height)"), "h-[var(--radix-select-trigger-height)]");
+  assert.equal(tw3Spelling("data-disabled:pointer-events-none"), "data-[disabled]:pointer-events-none");
+  assert.equal(tw3Spelling("wrap-break-word"), "break-words");
+  assert.equal(tw3Spelling("md:flex!"), "md:!flex");
+  assert.equal(tw3Spelling("hover:bg-muted"), "hover:bg-muted");
+});
+
 // Class names in a selector, with CSS escapes undone (`.hover\:bg-muted:hover` → `hover:bg-muted`).
 function selectorClasses(selector) {
   const names = [];

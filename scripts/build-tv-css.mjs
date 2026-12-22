@@ -4,7 +4,8 @@
 //
 // How: Tailwind 3.4 (`tailwindcss-v3`) runs over the files that the Resumen page and the dashboard layout import,
 // once with the light theme and once with the dark theme, both in hex. Light rules go under `.resumen-tv`; the
-// properties whose value changes in dark go again under `.resumen-tv.dark`, one class stronger.
+// properties whose value changes in dark go again under `.resumen-tv.dark`, one class stronger. Class names that
+// only Tailwind 4 knows (`outline-hidden`, `z-100`...) are generated under their Tailwind 3 name and renamed back.
 //
 // Run `pnpm tv-css` after changing the Resumen, a component it imports or the theme in globals.css.
 // tests/resumen-tv.test.cjs fails while the committed sheet is out of date.
@@ -237,10 +238,71 @@ const INPUT = `@tailwind base;
 }
 `;
 
-async function runTailwind(vars, sources) {
+// `extra`: more class names for Tailwind 3 to generate, besides those it finds in the sources.
+async function runTailwind(vars, sources, extra = []) {
   const tailwind = require('tailwindcss-v3');
-  const result = await postcss([tailwind(config(vars, sources))]).process(INPUT, { from: undefined });
+  const options = config(vars, sources);
+  options.content.push({ raw: extra.join(' '), extension: 'html' });
+  const result = await postcss([tailwind(options)]).process(INPUT, { from: undefined });
   return postcss.parse(result.css);
+}
+
+// ---- Tailwind 4 names: the same declarations under a name Tailwind 3 knows
+
+const TW3_UTILITY = [
+  [/^outline-hidden$/, 'outline-none'],
+  [/^(backdrop-)?blur-xs$/, '$1blur-sm'],
+  [/^wrap-break-word$/, 'break-words'],
+  [/^z-(\d+)$/, 'z-[$1]'],
+  [/^(-?[a-z][\w-]*?)-\((--[\w-]+)\)$/, '$1-[var($2)]'],
+];
+const TW3_VARIANT = [[/^data-([a-z][\w-]*)$/, 'data-[$1]']];
+
+const rewrite = (part, table) => {
+  const hit = table.find(([re]) => re.test(part));
+  return hit ? part.replace(hit[0], hit[1]) : part;
+};
+
+/** `focus-visible:outline-hidden` → `focus-visible:outline-none`; unknown names come back unchanged. */
+export function tw3Spelling(name) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < name.length; i++) {
+    if ('[('.includes(name[i])) depth++;
+    else if ('])'.includes(name[i])) depth--;
+    else if (name[i] === ':' && depth === 0) {
+      parts.push(name.slice(start, i));
+      start = i + 1;
+    }
+  }
+  let utility = name.slice(start);
+  const important = utility.endsWith('!') ? '!' : '';
+  if (important) utility = utility.slice(0, -1);
+  return [...parts.map((v) => rewrite(v, TW3_VARIANT)), important + rewrite(utility, TW3_UTILITY)].join(':');
+}
+
+const escapeClass = (name) => name.replace(/[^\w-]/g, (ch) => `\\${ch}`);
+const CLASS_TOKEN = /\.((?:\\[0-9a-fA-F]{1,6} ?|\\.|[\w-])+)/g;
+const unescapeClass = (s) => s.replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/g, (_, h, ch) => (h ? String.fromCodePoint(parseInt(h, 16)) : ch));
+
+// Rules that Tailwind 3 wrote for a respelled name get the Tailwind 4 name the page uses. If the page also writes
+// the Tailwind 3 name itself, the rule keeps it and gets a copy.
+function respell(root, respelled, written) {
+  root.walkRules((rule) => {
+    if (inKeyframes(rule)) return;
+    rule.selectors = rule.selectors.flatMap((selector) => {
+      const names = selectorClasses(selector).filter((c) => respelled.has(c));
+      if (!names.length) return [selector];
+      const out = names.some((c) => written.has(c)) ? [selector] : [];
+      for (const tw3 of names) {
+        for (const tw4 of respelled.get(tw3)) {
+          out.push(selector.replace(CLASS_TOKEN, (token, escaped) => (unescapeClass(escaped) === tw3 ? `.${escapeClass(tw4)}` : token)));
+        }
+      }
+      return out;
+    });
+  });
 }
 
 // ---- scoping
@@ -296,20 +358,32 @@ const context = (rule) => {
 
 // Class names in a selector, with CSS escapes undone (`.hover\:bg-muted:hover` → `hover:bg-muted`).
 function selectorClasses(selector) {
-  const names = [];
-  for (const m of selector.matchAll(/\.((?:\\[0-9a-fA-F]{1,6} ?|\\.|[\w-])+)/g)) {
-    names.push(m[1].replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/g, (_, h, ch) => (h ? String.fromCodePoint(parseInt(h, 16)) : ch)));
-  }
-  return names;
+  return [...selector.matchAll(CLASS_TOKEN)].map((m) => unescapeClass(m[1]));
 }
 
-/** Tailwind classes written in the Resumen sources: every class in the selectors Tailwind 3 generates for them. */
+/**
+ * Tailwind classes written in the Resumen sources, read as the app's build reads them: Tailwind 4's own scanner
+ * finds the candidates and every one that Tailwind 4 turns into a utility counts. Tailwind 3 alone would miss the
+ * names only Tailwind 4 knows (`outline-hidden`, `z-100`, `h-(--x)`...).
+ */
 export async function tvClasses() {
-  const css = readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8');
-  const light = await runTailwind(themeVars(css, ':root'), resumenSources());
+  const local = createRequire(require.resolve('@tailwindcss/postcss'));
+  const { compile } = local('@tailwindcss/node');
+  const { Scanner } = local('@tailwindcss/oxide');
+  const candidates = new Scanner({}).scanFiles(
+    resumenSources().map((file) => ({ content: readFileSync(join(ROOT, file), 'utf8'), extension: 'tsx' })),
+  );
+  const compiler = await compile(readFileSync(join(ROOT, 'src/app/globals.css'), 'utf8'), {
+    base: join(ROOT, 'src/app'),
+    onDependency() {},
+  });
+  const written = new Set(candidates);
   const classes = new Set();
-  light.walkRules((rule) => {
-    if (!inKeyframes(rule)) rule.selectors.forEach((s) => selectorClasses(s).forEach((c) => classes.add(c)));
+  postcss.parse(compiler.build(candidates)).walkAtRules('layer', (layer) => {
+    if (layer.params !== 'utilities') return;
+    layer.walkRules((rule) => {
+      if (!inKeyframes(rule)) rule.selectors.forEach((s) => selectorClasses(s).forEach((c) => written.has(c) && classes.add(c)));
+    });
   });
   return [...classes].sort();
 }
@@ -319,8 +393,22 @@ export async function buildTvCss() {
   const lightVars = themeVars(css, ':root');
   const darkVars = { ...lightVars, ...themeVars(css, '.dark') };
   const sources = resumenSources();
-  const light = await runTailwind(lightVars, sources);
-  const dark = await runTailwind(darkVars, sources);
+
+  // Classes only Tailwind 4 knows: Tailwind 3 generates them under its own name, then the rules take the page's name.
+  const plain = new Set();
+  (await runTailwind(lightVars, sources)).walkRules((rule) => {
+    if (!inKeyframes(rule)) rule.selectors.forEach((s) => selectorClasses(s).forEach((c) => plain.add(c)));
+  });
+  const respelled = new Map();
+  for (const name of await tvClasses()) {
+    const tw3 = tw3Spelling(name);
+    if (!plain.has(name) && tw3 !== name) respelled.set(tw3, [...(respelled.get(tw3) ?? []), name]);
+  }
+  const light = await runTailwind(lightVars, sources, [...respelled.keys()]);
+  const dark = await runTailwind(darkVars, sources, [...respelled.keys()]);
+  respell(light, respelled, plain);
+  respell(dark, respelled, plain);
+
   light.walkDecls((d) => {
     d.value = resolveColorMix(d.value, lightVars);
   });
@@ -373,6 +461,12 @@ export async function buildTvCss() {
     renameAnimations(root);
     root.walkDecls((d) => {
       d.value = rgbToHex(d.value);
+    });
+    // Chromium < 87 has no `inset`: spell it out.
+    root.walkDecls('inset', (d) => {
+      const [top, right = top, bottom = top, left = right] = postcss.list.space(d.value);
+      for (const [prop, value] of Object.entries({ top, right, bottom, left })) d.cloneBefore({ prop, value });
+      d.remove();
     });
     root.walkRules((rule) => {
       if (!inKeyframes(rule)) scopeRule(rule, isDark);
