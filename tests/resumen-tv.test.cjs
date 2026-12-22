@@ -54,6 +54,13 @@ test("the TV stylesheet spells inset out as top, right, bottom and left (Chromiu
   assert.match(fs.readFileSync(SHEET, "utf8"), /\.resumen-tv \.inset-0 \{\s*top: 0px;\s*right: 0px;\s*bottom: 0px;\s*left: 0px;?\s*\}/);
 });
 
+// Next 16 builds for Chrome 111+ by default: `?.` and `??` in the bundle stop every script on Chromium 68/79, and
+// the CSS minifier folds top/right/bottom/left back into `inset`. These are the targets Next 14 used.
+test("package.json targets the browsers Next 14 built for, so the LG TV can run the Resumen", () => {
+  const { browserslist } = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  assert.deepEqual(browserslist, ["chrome 64", "edge 79", "firefox 67", "opera 51", "safari 12"]);
+});
+
 test("tw3Spelling() gives the Tailwind 3 name of a Tailwind 4 class", async () => {
   const { tw3Spelling } = await import(pathToFileURL(path.resolve("scripts/build-tv-css.mjs")).href);
   assert.equal(tw3Spelling("focus-visible:outline-hidden"), "focus-visible:outline-none");
