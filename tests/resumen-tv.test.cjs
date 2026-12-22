@@ -17,7 +17,7 @@ function fakeRoot() {
 }
 const browser = (colorMix) => ({ supports: (property, value) => property === "color" && value.startsWith("color-mix(") && colorMix });
 
-test("[STACK-R6] without color-mix(), <html> gets resumen-tv while the Resumen is open", () => {
+test("[STACK-R6] without color-mix(), the html element gets resumen-tv while the Resumen is open", () => {
   const { markTvStyles } = loader()("src/lib/tv-compat.ts");
 
   const tv = fakeRoot();
