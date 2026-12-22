@@ -32,10 +32,10 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
   - make the `[ticketId]` page read `params` as a promise;
   - suite, tsc and build.
 - [x] T4 (STACK-R5) [inline, evidence L15]: compare all 78 pages against T1; expect zero differences.
-- [ ] T5: commit, then PR to develop (push and PR need the owner's OK).
+- [ ] T5 [inline, evidence L16]: commit 7473969 (local); PR to develop waits for the owner (L11: no GitHub until the account change).
 
 **Delivery 2: Tailwind 4 + TV stylesheet**
-- [ ] T6 (STACK-R1 rest, STACK-R12, STACK-R13, STACK-R14):
+- [x] T6 (STACK-R1 rest, STACK-R12, STACK-R13, STACK-R14) [inline, RED L17, GREEN L19]:
   - Tailwind 4 deps and PostCSS config;
   - codemod;
   - move `tailwind.config.ts` into `globals.css`.
@@ -90,3 +90,31 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
     - `settings-billing`: 0.14 px in the error card. The page already crashes before the upgrade with "(e.features || []).map is not a function" (pre-existing, not fixed here); the width follows the minified variable name inside that message.
     - `portal-projects` (planner org, light only): a button captured mid-animation (0.016 px).
   - `/tickets/{id}` lands on `/tickets?ticket={id}&panel=open` before and after. On Next 16 the HTTP status is 200 with a streamed `NEXT_REDIRECT;replace;...;307`; the Next 14 status code was not captured.
+- L16 (2026-12-22, T5): local commit 7473969 `feat(stack): Next 16.5.1 y React 19.3.1, todavía con Tailwind 3`. Not pushed (L11).
+  - `gentle-ai review assess` over b680df4..HEAD, committed-only, escalated with item 5: risk high, `review_due: true`.
+  - Native review START stopped with `lens_context_budget_exceeded` (the lockfile diff alone is about 2.3k lines); no review authority was created. Not split: the reviewable remainder is the redirect page and its tests, while the dependency risk is covered by the audit diff (L13), the build (L14), the suite and the 78-page comparison (L15). Native review for this slice: unavailable. The independent check is `/cto-flow:verify` at T10.
+- L17 (2026-12-22, T6 RED): four tests added to `tests/actualizacion-stack.test.cjs` before any Tailwind change. `node --test tests/actualizacion-stack.test.cjs`: 4 pass, 3 fail.
+  - `[STACK-R1]` fails: `tailwindcss` is `^3.4.0`, not an exact version.
+  - `[STACK-R12]` fails: with tailwind-merge 2.6.1, `cn("h-(--sidebar-width)", "h-4")` returns `h-(--sidebar-width) h-4`. The same happens with `inset-shadow-sm inset-shadow-md`.
+  - `[STACK-R13]` fails: `globals.css` has no `@import 'tw-animate-css'`.
+  - `[STACK-R14]` (preserve) passes: it pins the 46 `:root` and 45 `.dark` values of today. The font variables are left out, because R14 covers colors and `--radius`.
+  - Versions older than 14 days, checked on 2026-12-22 (STACK-R2): `tailwindcss` 4.3.5, `@tailwindcss/postcss` 4.3.5 and `@tailwindcss/upgrade` 4.3.5 (2026-11-06), `tailwind-merge` 3.7.3 (2026-12-01), `tw-animate-css` 1.4.0 (2025-09-24). The TV generator alias `tailwindcss-v3` uses 3.4.19, the version that builds the CSS today.
+  - Delivery 2 comparisons use a new delivery 1 baseline that records each element's position. A margin change whose box stays in place counts as equal, which is how Tailwind 4 moves the `space-x/y` margins.
+- L18 (2026-12-22, T7 RED): new `tests/resumen-tv.test.cjs`. `node --test tests/resumen-tv.test.cjs`: 0 pass, 4 fail.
+  - `[STACK-R6]`: `src/lib/tv-compat.ts` does not exist (ENOENT).
+  - `[STACK-R7]`: `src/styles/resumen-tv.css` does not exist (ENOENT).
+  - `[STACK-R8]`: `scripts/build-tv-css.mjs` does not exist (ERR_MODULE_NOT_FOUND).
+  - `[STACK-R9]`: no file imports the sheet (`[]` instead of the Resumen page).
+  - Finding: on today's build, theme colors with an opacity modifier (`bg-success/10`, `bg-destructive/...`) already compile to `color-mix()`, which the TV ignores. So the generator builds the sheet from the hex theme with one Tailwind 3 run per mode: light rules go under `.resumen-tv`, dark rules under `.resumen-tv.dark`. A single run with `var()` colors would keep those `color-mix()` rules.
+- L19 (2026-12-22, T6 GREEN): Tailwind 4 in place.
+  - `pnpm dlx @tailwindcss/upgrade@4.3.5 --force` (`--force` because of uncommitted tests and ledger it does not touch). It migrated 71 template files, `globals.css`, `postcss.config.js` and the dependencies, and deleted `tailwind.config.ts`. Most frequent renames: `shadow-sm`→`shadow-xs` (26), `focus:outline-none`→`focus:outline-hidden` (25), `focus-visible:outline-none`→`focus-visible:outline-hidden` (21), `outline-none`→`outline-hidden` (14), `backdrop-blur-sm`→`backdrop-blur-xs` (7), `shadow`→`shadow-sm` (5), `break-words`→`wrap-break-word` (5). No bare `ring` is left.
+  - Codemod output fixed by hand:
+    - it renamed the button variant `'outline'` to `'outline-solid'` in four `variant={...}` props (backlog, board, billing, tickets pagination), which broke the type check. Reverted;
+    - it added `layer(base)` to the Google font `@import`, which Chromium 68 drops whole (the TV would lose Inter). Removed;
+    - `@theme` → `@theme inline`, as the design says; with plain `@theme`, `--font-sans: var(--font-sans), ...` refers to itself;
+    - added `@import 'tw-animate-css'` (STACK-R13) and `@custom-variant hover (&:hover)` (design);
+    - kept its border compatibility block (`border-color: var(--color-gray-200, currentcolor)` on `*`, pseudo-elements and `::file-selector-button`), which keeps Tailwind 3's default gray border.
+  - Dependencies (exact): `tailwindcss` 4.3.5, `@tailwindcss/postcss` 4.3.5, `tailwind-merge` 3.7.3, `tw-animate-css` 1.4.0. `autoprefixer` is gone. `pnpm add -E` again wrote `^3.7.3` for `tailwind-merge`; fixed by hand.
+  - Change from the design: `tailwindcss-animate` 1.0.7 stays, moved to devDependencies, next to the new alias `tailwindcss-v3` (`npm:tailwindcss@3.4.19`). Both are for the TV generator (T7), which builds the dialog animations with that plugin. The app build no longer uses either.
+  - Checks: `node --test tests/actualizacion-stack.test.cjs` 7/7 pass. `pnpm exec tsc --noEmit` exit 0. `pnpm build` exit 0, 51/51 static pages. Full `node --test`: 177 pass, 5 fail, all from T7 that has no code yet (`[STACK-R6]`..`[STACK-R9]` and `tests/resumen-compat.test.cjs`, which now reads `src/styles/resumen-tv.css`).
+  - The visual comparison against the delivery 1 baseline runs in T8.

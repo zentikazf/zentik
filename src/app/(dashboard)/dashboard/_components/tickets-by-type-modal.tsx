@@ -163,7 +163,7 @@ export function TicketsByTypeModal({
                     key={category}
                     type="button"
                     onClick={() => onTypeSelect(category)}
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left transition-all hover:border-primary/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-5 text-left transition-all hover:border-primary/40 hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
                   >
                     <div className="flex items-center gap-3">
                       <div className="rounded-lg bg-accent p-2.5">

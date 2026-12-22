@@ -190,7 +190,7 @@ export default function TareasPage() {
        className={cn(
         'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
         viewMode === 'kanban'
-         ? 'bg-background shadow-sm text-foreground border border-border'
+         ? 'bg-background shadow-xs text-foreground border border-border'
          : 'text-muted-foreground hover:text-foreground',
        )}
       >
@@ -202,7 +202,7 @@ export default function TareasPage() {
        className={cn(
         'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
         viewMode === 'list'
-         ? 'bg-background shadow-sm text-foreground border border-border'
+         ? 'bg-background shadow-xs text-foreground border border-border'
          : 'text-muted-foreground hover:text-foreground',
        )}
       >

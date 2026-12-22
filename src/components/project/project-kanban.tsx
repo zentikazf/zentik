@@ -58,7 +58,7 @@ function ProjectCard({ project, overlay, onClick, onLifecycleChange }: { project
  className={`rounded-xl bg-card p-4 transition-all
  border border-transparent hover:border-border
  ${isFrozen ? 'grayscale' : 'cursor-grab active:cursor-grabbing'}
- ${overlay ? 'shadow-xl rotate-1' : 'shadow-sm'}`}
+ ${overlay ? 'shadow-xl rotate-1' : 'shadow-xs'}`}
  >
  {isDisabled && (
  <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
@@ -101,7 +101,7 @@ function ProjectColumn({ col, projects, onCardClick, onLifecycleChange }: { col:
  const { setNodeRef, isOver } = useDroppable({ id: col.status });
 
  return (
- <div className="flex w-64 flex-shrink-0 flex-col gap-2">
+ <div className="flex w-64 shrink-0 flex-col gap-2">
  <div className="flex items-center gap-2 px-1">
  <div className="h-2.5 w-2.5 rounded-full"style={{ background: col.color }} />
  <span className="text-[13px] font-semibold text-foreground">{col.name}</span>

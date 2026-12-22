@@ -32,7 +32,7 @@ export function KanbanColumn({ column, currentUserId, currentUserRoleId, onAddTa
  const columnColor = column.color || '#6366f1';
 
  return (
- <div className="flex w-72 flex-shrink-0 flex-col min-w-0">
+ <div className="flex w-72 shrink-0 flex-col min-w-0">
  {/* Column Header */}
  <div className="flex items-center justify-between mb-4">
  <div className="flex items-center gap-2">

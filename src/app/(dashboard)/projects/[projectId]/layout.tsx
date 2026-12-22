@@ -258,7 +258,7 @@ function ProjectLayoutInner({ children }: { children: React.ReactNode }) {
 
  <div className="flex items-center gap-4">
  {/* Secondary Actions */}
- <div className="flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-sm">
+ <div className="flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-xs">
  {visibleSecondaryActions.map((action) => {
  const Icon = action.icon;
  const active = isTabActive(action.href);
@@ -330,7 +330,7 @@ function ProjectLayoutInner({ children }: { children: React.ReactNode }) {
  className={cn(
  'flex shrink-0 items-center gap-2 rounded-md px-3 md:px-4 py-2 text-sm font-medium transition-all',
  active
- ? 'bg-background shadow-sm text-foreground border border-border'
+ ? 'bg-background shadow-xs text-foreground border border-border'
  : 'text-muted-foreground hover:text-foreground',
  )}
  >

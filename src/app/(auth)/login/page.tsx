@@ -75,14 +75,14 @@ export default function LoginPage() {
  }
 
  const inputClass = (field: keyof LoginInput) =>
- `mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+ `mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
  fieldErrors[field]
  ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-destructive/20'
  : 'border-border bg-muted focus:border-ring focus:ring-ring/20'
  }`;
 
  return (
- <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
+ <div className="rounded-xl border border-border bg-card p-8 shadow-xs">
  <div className="text-center">
  <h1 className="text-[22px] font-semibold text-foreground">Iniciar sesión</h1>
  <p className="mt-2 text-sm text-muted-foreground">

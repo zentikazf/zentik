@@ -22,9 +22,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
  const { user } = useAuth();
 
  return (
- <div className="fixed inset-0 z-[100] flex items-center justify-center">
+ <div className="fixed inset-0 z-100 flex items-center justify-center">
  {/* Dark blurred overlay */}
- <div className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
+ <div className="absolute inset-0 bg-black/60 backdrop-blur-xs"/>
 
  {/* Step indicator */}
  <div className="absolute top-8 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
@@ -40,7 +40,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
  ? 'bg-primary text-primary-foreground shadow-lg shadow-blue-500/30'
  : num === step
  ? 'bg-primary text-primary-foreground ring-4 ring-blue-600/20 shadow-lg shadow-blue-600/30'
- : 'bg-card/10 text-white/40 backdrop-blur-sm'
+ : 'bg-card/10 text-white/40 backdrop-blur-xs'
  }`}
  >
  {num < step ? <Check className="h-4 w-4"/> : <Icon className="h-4 w-4"/>}
@@ -150,7 +150,7 @@ function StepOrganization({
  }}
  onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
  placeholder="Ej: Acme Corp, Mi Startup, Equipo Dev..."
- className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+ className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-hidden transition focus:border-primary focus:ring-2 focus:ring-ring/20"
  autoFocus
  />
  {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
@@ -234,7 +234,7 @@ function StepClient({
  setError('');
  }}
  placeholder="Nombre del cliente o empresa"
- className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+ className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-hidden transition focus:border-primary focus:ring-2 focus:ring-ring/20"
  autoFocus
  />
  <input
@@ -242,7 +242,7 @@ function StepClient({
  value={clientEmail}
  onChange={(e) => setClientEmail(e.target.value)}
  placeholder="Email del cliente (opcional)"
- className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+ className="w-full rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-hidden transition focus:border-primary focus:ring-2 focus:ring-ring/20"
  />
  {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
  </div>

@@ -64,7 +64,7 @@ export default function VerifyEmailPage() {
   if (status === 'success') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md rounded-xl border border-success/30 bg-card p-8 shadow-sm">
+        <div className="w-full max-w-md rounded-xl border border-success/30 bg-card p-8 shadow-xs">
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-success/10">
             <CheckCircle2 className="h-6 w-6 text-success" />
           </div>
@@ -83,7 +83,7 @@ export default function VerifyEmailPage() {
   // expired / invalid / error
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-xl border border-destructive/30 bg-card p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-xl border border-destructive/30 bg-card p-8 shadow-xs">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10">
           <AlertCircle className="h-6 w-6 text-destructive" />
         </div>

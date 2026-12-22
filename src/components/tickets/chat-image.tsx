@@ -110,7 +110,7 @@ export function ChatImage({ src, alt, className }: ChatImageProps) {
         createPortal(
           <div
             onClick={() => setLightbox(false)}
-            className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-100 flex cursor-zoom-out items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

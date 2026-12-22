@@ -41,7 +41,7 @@ const SLA_OPTIONS = options<SlaOutcome>(SLA_OUTCOME_LABEL);
 
 const EYEBROW = 'font-mono text-[11px] uppercase tracking-wide text-muted-foreground';
 const LINK =
-  'rounded-sm text-[13px] text-foreground underline underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'rounded-sm text-[13px] text-foreground underline underline-offset-[3px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
 interface InboxFiltersProps {
   filters: TicketsFilters;
@@ -166,7 +166,7 @@ export function InboxFilters({ filters, onApply, children }: InboxFiltersProps) 
                   onClick={() => choosePeriod(p.value)}
                   className={cn(
                     'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                     preset === p.value ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -269,7 +269,7 @@ export function InboxFilters({ filters, onApply, children }: InboxFiltersProps) 
             aria-expanded={moreOpen}
             aria-controls={moreId}
             onClick={() => setMoreOpen((o) => !o)}
-            className="inline-flex flex-wrap items-center gap-x-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex flex-wrap items-center gap-x-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-90')} aria-hidden />
             Más filtros:
@@ -299,7 +299,7 @@ export function InboxFilters({ filters, onApply, children }: InboxFiltersProps) 
                 type="button"
                 aria-label={`Quitar filtro ${chip.name}`}
                 onClick={() => removeChip(chip)}
-                className="inline-grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-3 w-3" aria-hidden />
               </button>

@@ -217,7 +217,7 @@ export function ResumenFiltersBar({ filters, onApply, totals, exporting, onExpor
               onClick={() => choosePreset(p.value)}
               className={cn(
                 'whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+                'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
                 // `bg-transparent` explícito: navegadores viejos (la tele) descartan el reset de botones de Tailwind.
                 preset === p.value ? 'bg-background text-foreground' : 'bg-transparent text-muted-foreground hover:text-foreground',
               )}
@@ -332,7 +332,7 @@ export function ResumenFiltersBar({ filters, onApply, totals, exporting, onExpor
               type="button"
               aria-label={`Quitar filtro ${chip.key}`}
               onClick={() => onApply(chip.clear)}
-              className="grid h-5 w-5 place-items-center rounded-full bg-transparent text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-5 w-5 place-items-center rounded-full bg-transparent text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </button>
@@ -342,7 +342,7 @@ export function ResumenFiltersBar({ filters, onApply, totals, exporting, onExpor
           <button
             type="button"
             onClick={clearAll}
-            className="rounded-sm bg-transparent text-xs font-medium text-foreground underline underline-offset-2 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm bg-transparent text-xs font-medium text-foreground underline underline-offset-2 hover:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             Limpiar filtros
           </button>

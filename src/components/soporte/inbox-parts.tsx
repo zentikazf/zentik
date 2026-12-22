@@ -46,8 +46,8 @@ export function InboxTabs({
             onClick={() => onChange(t.value)}
             className={cn(
               'inline-flex flex-1 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-xs font-medium transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              selected ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              selected ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {t.label}

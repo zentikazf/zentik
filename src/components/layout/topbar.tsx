@@ -186,7 +186,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
  {isDashboard && (
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
- <button className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted outline-none">
+ <button className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted outline-hidden">
  <Building2 className="h-4 w-4 text-muted-foreground"/>
  <span className="max-w-[80px] md:max-w-[120px] truncate font-medium text-muted-foreground">{organization?.name || 'Organización'}</span>
  <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground"/>
@@ -223,7 +223,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
  {isProjectsPage && projects.length > 0 && (
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
- <button className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted outline-none">
+ <button className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-muted outline-hidden">
  <FolderKanban className="h-4 w-4 text-primary"/>
  <span className="max-w-[100px] md:max-w-[160px] truncate font-medium text-muted-foreground">
  {currentProject?.name || 'Seleccionar proyecto'}
@@ -258,7 +258,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
  <input
  type="text"
  placeholder="Buscar tareas, proyectos o miembros..."
- className="w-[300px] rounded-full bg-muted py-3 pl-12 pr-4 text-sm text-muted-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring/20"
+ className="w-[300px] rounded-full bg-muted py-3 pl-12 pr-4 text-sm text-muted-foreground placeholder:text-muted-foreground outline-hidden focus:ring-2 focus:ring-ring/20"
  />
  </div>
 
@@ -300,7 +300,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
  {user && (
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
- <button className="flex items-center gap-3 rounded-full px-2 py-1 outline-none hover:bg-muted/50">
+ <button className="flex items-center gap-3 rounded-full px-2 py-1 outline-hidden hover:bg-muted/50">
  <Avatar className="h-10 w-10 lg:h-12 lg:w-12">
  <AvatarImage src={user.image || undefined} />
  <AvatarFallback className="bg-primary/15 text-sm font-semibold text-primary">

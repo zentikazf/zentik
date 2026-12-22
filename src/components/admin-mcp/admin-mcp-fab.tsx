@@ -52,7 +52,7 @@ export function AdminMcpFab() {
           'flex h-12 w-12 items-center justify-center rounded-full',
           'bg-primary text-primary-foreground shadow-lg',
           'transition-all hover:scale-105 hover:bg-primary/90 hover:shadow-xl',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         )}
       >
         <Bot className="h-5 w-5" />

@@ -34,7 +34,7 @@ export function SoporteSectionTabs({ active }: { active: 'resumen' | 'soporte' |
             aria-current={current ? 'page' : undefined}
             className={cn(
               'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium transition-colors',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
               current ? 'bg-background text-foreground shadow-none' : 'text-muted-foreground hover:text-foreground',
             )}
           >

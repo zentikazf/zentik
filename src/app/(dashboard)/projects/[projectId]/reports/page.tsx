@@ -469,7 +469,7 @@ export default function ProjectReportsPage() {
  </td>
  <td className="py-3">
  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
- <div className="h-full rounded-full bg-info/100 transition-all duration-500"style={{ width: `${pct}%` }} />
+ <div className="h-full rounded-full bg-info transition-all duration-500"style={{ width: `${pct}%` }} />
  </div>
  </td>
  </tr>
@@ -503,7 +503,7 @@ export default function ProjectReportsPage() {
  <span className="font-mono text-xs text-muted-foreground">{hours}h {mins}m</span>
  </div>
  <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
- <div className="h-full rounded-full bg-info/100 transition-all duration-500"style={{ width: `${pct}%` }} />
+ <div className="h-full rounded-full bg-info transition-all duration-500"style={{ width: `${pct}%` }} />
  </div>
  </div>
  );
@@ -599,7 +599,7 @@ export default function ProjectReportsPage() {
  <div className="flex items-center gap-2">
  <span className="w-16 text-right text-xs text-muted-foreground">Real</span>
  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
- <div className="h-full rounded-full bg-info/100"style={{ width: `${completedPct}%` }} />
+ <div className="h-full rounded-full bg-info"style={{ width: `${completedPct}%` }} />
  </div>
  <span className="w-10 text-right text-xs text-muted-foreground">{sprint.completedPoints}pt</span>
  </div>

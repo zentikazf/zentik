@@ -245,7 +245,7 @@ export default function GenerarFacturaPage() {
             <button
               onClick={() => setMode('MES')}
               className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'MES' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'
+                mode === 'MES' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
               }`}
             >
               Un mes
@@ -253,7 +253,7 @@ export default function GenerarFacturaPage() {
             <button
               onClick={() => setMode('ACUMULADO')}
               className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                mode === 'ACUMULADO' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'
+                mode === 'ACUMULADO' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground'
               }`}
             >
               Meses acumulados (no cobrados)
