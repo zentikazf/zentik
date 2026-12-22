@@ -1,0 +1,13 @@
+{
+  "feature": "actualizacion-stack",
+  "status": "open",
+  "mode": "solo",
+  "branch": "feat/actualizacion-stack",
+  "base_sha": "51b94fb21e81261438b48889d3df8dea319b9de3",
+  "engram_project": "zentik",
+  "enforcement": "ci",
+  "checker_version": "0.1.0",
+  "created_at": "2026-12-21T19:44:54.547Z",
+  "approvals": [],
+  "waivers": []
+}
