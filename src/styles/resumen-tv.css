@@ -1951,22 +1951,22 @@ html.resumen-tv {
 .resumen-tv .data-\[state\=open\]\:slide-in-from-top-\[48\%\][data-state="open"] {
   --tw-enter-translate-y: -48%;
 }
-.resumen-tv .dark\:text-\[\#64c89c\].dark * {
+.resumen-tv.dark .dark\:text-\[\#64c89c\] {
   color: #64c89c;
 }
-.resumen-tv .dark\:text-\[\#719def\].dark * {
+.resumen-tv.dark .dark\:text-\[\#719def\] {
   color: #719def;
 }
-.resumen-tv .dark\:text-\[\#75cbec\].dark * {
+.resumen-tv.dark .dark\:text-\[\#75cbec\] {
   color: #75cbec;
 }
-.resumen-tv .dark\:text-\[\#bb92e9\].dark * {
+.resumen-tv.dark .dark\:text-\[\#bb92e9\] {
   color: #bb92e9;
 }
-.resumen-tv .dark\:text-warning.dark * {
+.resumen-tv.dark .dark\:text-warning {
   color: #ff880e;
 }
-.resumen-tv .dark\:invert.dark * {
+.resumen-tv.dark .dark\:invert {
   --tw-invert: invert(100%);
   filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
 }
@@ -2443,18 +2443,18 @@ html.resumen-tv {
 .resumen-tv.dark .data-\[state\=open\]\:text-muted-foreground[data-state="open"] {
   color: #a1a1a1;
 }
-.resumen-tv.dark .dark\:text-\[\#64c89c\].dark * {
+.resumen-tv.dark.dark .dark\:text-\[\#64c89c\] {
   color: #64c89c;
 }
-.resumen-tv.dark .dark\:text-\[\#719def\].dark * {
+.resumen-tv.dark.dark .dark\:text-\[\#719def\] {
   color: #719def;
 }
-.resumen-tv.dark .dark\:text-\[\#75cbec\].dark * {
+.resumen-tv.dark.dark .dark\:text-\[\#75cbec\] {
   color: #75cbec;
 }
-.resumen-tv.dark .dark\:text-\[\#bb92e9\].dark * {
+.resumen-tv.dark.dark .dark\:text-\[\#bb92e9\] {
   color: #bb92e9;
 }
-.resumen-tv.dark .dark\:text-warning.dark * {
+.resumen-tv.dark.dark .dark\:text-warning {
   color: #fe9a00;
 }

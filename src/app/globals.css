@@ -85,6 +85,35 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
+  /* Interlineado fijo en rem, como en Tailwind 3. Tailwind 4 lo da sin unidad, y un hijo con otra letra (`text-[10px]`) heredaba uno más chico. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  /* Los tonos de la paleta que usa el código, con el hex de Tailwind 3 (Tailwind 4 los movió un poco). */
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-cyan-500: #06b6d4;
+  --color-emerald-500: #10b981;
+  --color-gray-800: #1f2937;
+  --color-indigo-500: #6366f1;
+  --color-orange-100: #ffedd5;
+  --color-orange-700: #c2410c;
+  --color-pink-50: #fdf2f8;
+  --color-pink-600: #db2777;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-slate-500: #64748b;
+  --color-violet-500: #8b5cf6;
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
   --animate-slide-in: slide-in 0.3s ease-out;
@@ -152,6 +181,39 @@
   ::backdrop,
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Como en Tailwind 3: los botones muestran la manito (Tailwind 4 les deja el cursor por defecto). */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Como en Tailwind 3: celdas de tabla y opciones conservan el padding del navegador (Tailwind 4 lo pone en 0). */
+  td,
+  th,
+  option {
+    padding: revert-layer;
+  }
+}
+
+/*
+  `space-y-*` como en Tailwind 3: margen arriba desde el segundo hijo. Tailwind 4 pone el margen abajo de
+  cada hijo menos el último, y un primer hijo inline (el `<Label>` de los formularios) no lo aplica.
+  El bloque `@layer utilities` va después del import para anular el margen de Tailwind 4; las clases
+  propias de cada hijo (`mb-4`) le siguen ganando.
+*/
+@utility space-y-* {
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(var(--spacing) * --value(number));
+    margin-bottom: 0;
+  }
+}
+
+@layer utilities {
+  :where([class*='space-y-'] > :not(:last-child)) {
+    margin-block-start: 0;
+    margin-block-end: 0;
   }
 }
 

@@ -282,7 +282,7 @@ function LoadedPane({
           </div>
         </div>
 
-        <h2 className="mt-2 text-xl font-semibold leading-tight text-foreground lg:text-2xl">{ticket.title}</h2>
+        <h2 className="mt-2 text-xl font-semibold leading-tight text-foreground lg:text-2xl lg:leading-8">{ticket.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
           <StatusChip status={ticket.status} closeReason={ticket.closeReason} />
           <CriticalityBars value={criticality} />

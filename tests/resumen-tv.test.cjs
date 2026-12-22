@@ -86,6 +86,17 @@ test("[STACK-R8] the TV stylesheet has a rule for every class the Resumen page a
   assert.deepEqual(classes.filter((c) => !defined.has(c)), [], `run pnpm tv-css: ${SHEET} is out of date`);
 });
 
+test("[STACK-R8] the TV stylesheet applies the dark: classes inside html.dark", () => {
+  const sheet = fs.readFileSync(SHEET, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const darkRules = [...sheet.matchAll(/([^{}@;]+)\{/g)]
+    .flatMap(([, selectors]) => selectors.split(",").map((s) => s.trim()))
+    .filter((s) => s.includes(".dark\\:"));
+  assert.ok(darkRules.length > 0, "no dark: rules in the TV stylesheet");
+  const broken = darkRules.filter((s) => !/^\.resumen-tv\.dark(\.dark)? \S/.test(s) || /\.dark \*$/.test(s));
+  assert.deepEqual(broken, [], "dark: rules must look like `.resumen-tv.dark .dark\\:x` (Tailwind 3 writes them as `x:is(.dark *)`)");
+  assert.ok(darkRules.includes(".resumen-tv.dark .dark\\:invert"), "the logo's dark:invert is missing");
+});
+
 test("[STACK-R9] only the Resumen page loads the TV stylesheet", () => {
   const importers = [];
   const walk = (dir) => {

@@ -269,7 +269,10 @@ function unwrap(selector) {
 
 // Light rules get one class (`.resumen-tv`), dark rules two (`.resumen-tv.dark`), on top of their own selector.
 function scope(selector, dark) {
-  const s = unwrap(selector.trim());
+  // Tailwind 3 writes `dark:x` as `.dark\:x:is(.dark *)`, that is `.dark .dark\:x`.
+  const trimmed = selector.trim();
+  const darkVariant = trimmed.includes(':is(.dark *)') ? `.dark ${trimmed.replaceAll(':is(.dark *)', '')}` : trimmed;
+  const s = unwrap(darkVariant);
   if (s === null || /^:host\b/.test(s)) return null;
   const root = dark ? '.resumen-tv.dark' : '.resumen-tv';
   if (/^html\b/.test(s)) return 'html' + root + s.slice(4);
