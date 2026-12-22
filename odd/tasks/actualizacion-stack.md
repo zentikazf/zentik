@@ -18,7 +18,31 @@ Branch: `feat/actualizacion-stack` (from origin/develop b680df4; SDD `base_sha` 
 
 ## Tasks
 
-None yet. They will be written after the spec is approved, citing the `STACK-R#` IDs.
+Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequential, so no writer trigger applies.
+
+**Delivery 1: Next 16 + React 19, still on Tailwind 3**
+- [x] T1 (STACK-R5) [inline, evidence L6, L10, L12]: baseline before any change. Capture the 78 pages of `src/app` in light and dark at 1280 px against the local back, read-only. Save a PNG and a computed-style dump per page in a scratch folder outside the repo.
+- [x] T2 (STACK-R3, STACK-R11, STACK-R15) [inline, RED L7, GREEN L8]:
+  - preserve tests for STACK-R3 and STACK-R15;
+  - RED test for STACK-R11.
+- [x] T3 (STACK-R1 Next/React part, STACK-R2, STACK-R4) [inline, evidence L13, L14]:
+  - re-check the 14-day versions and pin next, react, react-dom, @types/react, @types/react-dom and eslint-config-next;
+  - run `pnpm audit`;
+  - remove the `lint` script;
+  - make the `[ticketId]` page read `params` as a promise;
+  - suite, tsc and build.
+- [x] T4 (STACK-R5) [inline, evidence L15]: compare all 78 pages against T1; expect zero differences.
+- [ ] T5: commit, then PR to develop (push and PR need the owner's OK).
+
+**Delivery 2: Tailwind 4 + TV stylesheet**
+- [ ] T6 (STACK-R1 rest, STACK-R12, STACK-R13, STACK-R14):
+  - Tailwind 4 deps and PostCSS config;
+  - codemod;
+  - move `tailwind.config.ts` into `globals.css`.
+- [ ] T7 (STACK-R6, STACK-R7, STACK-R8, STACK-R9): `tv-compat` detection, TV stylesheet generator, coverage test.
+- [ ] T8 (STACK-R5): compare all 78 pages, plus the TV-mode capture.
+- [ ] T9 (STACK-R10): owner checks the Vercel preview on the real TV.
+- [ ] T10: `/cto-flow:verify actualizacion-stack`, then close and promote to main.
 
 ## Log
 
@@ -42,3 +66,27 @@ None yet. They will be written after the spec is approved, citing the `STACK-R#`
   - tailwind-merge 3.7.3 (2026-12-01); tw-animate-css 1.4.0 (2025-09-24).
   - These get re-checked on the day of installation.
 - L3 (2026-12-21, owner, verbatim): "arranca ya!". The SDD gate opened on `feat/actualizacion-stack`; spec files are in `docs/specs/actualizacion-stack/`.
+- L5 (2026-12-22, owner, verbatim): "avisame cuando termines eso!" (after approving the spec and the risk paths): build delivery 1 and report.
+- L6 (2026-12-22, evidence, T1 setup):
+  - **Local data**: the local DB has the planner project and its tasks, but no clients, tickets, SLA packages or invoices, and no portal user. Client, cycle, package, ticket and invoice routes use an id that does not exist, so they capture their empty or not-found state; portal routes capture what the demo owner gets. Loading test data is a DB change, so it waits for the owner's OK (relevant for delivery 2).
+  - **Production build, not dev**: captures run on `next build` + `next start` so dev-only overlays do not enter the comparison.
+  - **Local build exit code**: `pnpm build` compiles and generates all pages, then exits 1 on Windows while copying `output: 'standalone'` (`EPERM: operation not permitted, symlink`): Windows does not allow the symlink without Developer Mode. This already happens on Next 14, before any change. STACK-R4 is proven by CI (Linux), where symlinks work.
+- L7 (2026-12-22, T2 RED): `node --test tests/actualizacion-stack.test.cjs` on the unchanged code: STACK-R3 and STACK-R15 pass (preserve); STACK-R11 fails with `actual: '/tickets?ticket=undefined&panel=open'`, `expected: '/tickets?ticket=tk_123&panel=open'`.
+- L8 (2026-12-22, T2 GREEN): with `[ticketId]/page.tsx` async and awaiting `params`, the three tests pass. The 14-day re-check on install day gives the same versions as L4 for next, eslint-config-next, react, react-dom, @types/react and @types/react-dom.
+- L9 (2026-12-22, owner, verbatim): "podes crear datos de prueba pero en otro proyecto digo yo o depsues eliminas lo que creas para el ejemplo de prueba por favor"
+- L10 (2026-12-22, T1 test data): a separate test organization in the LOCAL DB only, created through the local API by a scratch script (outside the repo): owner `stack-test-owner@zentik.test` with its personal org, clients Alfa (portal on, portal user `stack-test-portal@zentik.test`) and Beta, projects "Portal Alfa" and "Soporte Beta", tasks in several states with approved support hours, SLA calendar, categories, policies, types, coverage and a package, 5 tickets (open, in progress, waiting, resolved), a December invoice sent, and an invite code. The planner org is untouched. It stays until the end of delivery 2 (both comparisons need it), then it is deleted from the local DB.
+  - The baseline runs twice: the planner org (`demo@zentik.app`) and the test org, both on the unchanged code.
+  - Capture browser: Edge headless with sync and extensions off, and a guard that aborts if any extension or foreign tab appears (a first run got signed in and synced, so it was discarded).
+- L11 (2026-12-22, owner, verbatim): "Bueno no subas nada a github ahora por que voy a cambiar de cuenta entonces no quiero que hagas nada! en github pero segui con lo que puedas". T5 commits locally only; push and PR wait until the owner says the account change is done.
+- L12 (2026-12-22, T1 evidence): baselines on the unchanged code (Next 14.2.35, `next build` + `next start`): planner org 156/156 captures, test org 156/156. Noise floor, two runs of the test org on the same code: 11 of 156 pages differ, all explained by data that changes per run (relative-time text widths; the sessions list and the audit log grow with each login). Any other difference after the upgrade is a real change.
+- L13 (2026-12-22, T3 install): `pnpm add` wrote `^` even with `-E`, so the six packages were pinned by hand to exact versions and the lockfile refreshed (`pnpm install`). One React in the tree (19.3.1). Only peer warning: `better-call 1.3.2` (from better-auth) wants `zod@^4`; it was already there before.
+  - `pnpm audit` before vs after (same command on the base lockfile in a temp dir): 96 advisories before (6 critical, 54 high), 51 after (3 critical, 34 high). New after the upgrade: none. Gone: 45, the Next 14 ones included (3 critical RCE). The 51 left were all there before: better-auth 16, eslint 15, postcss 8, socket.io-client 4, autoprefixer 3, recharts 2, tailwindcss 2, eslint-config-next 1. Out of this spec's scope.
+  - `node --test`: 177 pass, 0 fail. `pnpm exec tsc --noEmit`: exit 0.
+- L14 (2026-12-22, T3 build): `pnpm build` on Next 16.5.1 (Turbopack) exits 0 on this machine, the standalone copy included; 51/51 static pages. Next set `jsx: react-jsx` and added `.next/dev/types/**/*.ts` to `include` in `tsconfig.json` (kept with the original formatting; a second build leaves it as is) and rewrote `next-env.d.ts`. `next start` serves the five security headers.
+- L15 (2026-12-22, T4 comparison): 156 captures per org (78 pages, light and dark) on Next 16 vs the T1 baselines, comparing computed styles.
+  - Colors are compared as sRGB bytes. Next 14 left the `globals.css` colors as `oklch()`; Turbopack (Lightning CSS) compiles each one to a hex fallback plus `lab()`, the same color (for example `oklch(0.145 0 0)` = `lab(2.75381 0 0)` = `#0a0a0a`). Side effect: browsers without `lab()`, like the TV, now get the hex fallbacks.
+  - Next 16 adds a hidden `<div>` (`display: none`) at the start of `<body>`; hidden elements are left out of the comparison.
+  - Result: no real visual difference. Pages that differ: the noise set from L12 (portal-notifications, profile-security, project-task, projects, settings-audit-log) plus two explained ones:
+    - `settings-billing`: 0.14 px in the error card. The page already crashes before the upgrade with "(e.features || []).map is not a function" (pre-existing, not fixed here); the width follows the minified variable name inside that message.
+    - `portal-projects` (planner org, light only): a button captured mid-animation (0.016 px).
+  - `/tickets/{id}` lands on `/tickets?ticket={id}&panel=open` before and after. On Next 16 the HTTP status is 200 with a streamed `NEXT_REDIRECT;replace;...;307`; the Next 14 status code was not captured.

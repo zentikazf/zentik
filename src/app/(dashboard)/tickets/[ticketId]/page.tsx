@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
 interface PageProps {
-  params: { ticketId: string };
+  params: Promise<{ ticketId: string }>;
 }
 
 /**
@@ -9,6 +9,7 @@ interface PageProps {
  * fue reemplazada por el panel lateral en /tickets.
  * Cualquier link viejo se redirige preservando el ticketId.
  */
-export default function TicketDetailRedirect({ params }: PageProps) {
-  redirect(`/tickets?ticket=${params.ticketId}&panel=open`);
+export default async function TicketDetailRedirect({ params }: PageProps) {
+  const { ticketId } = await params;
+  redirect(`/tickets?ticket=${ticketId}&panel=open`);
 }
