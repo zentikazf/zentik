@@ -39,7 +39,7 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
   - Tailwind 4 deps and PostCSS config;
   - codemod;
   - move `tailwind.config.ts` into `globals.css`.
-- [ ] T7 (STACK-R6, STACK-R7, STACK-R8, STACK-R9): `tv-compat` detection, TV stylesheet generator, coverage test.
+- [x] T7 (STACK-R6, STACK-R7, STACK-R8, STACK-R9) [inline, RED L18, GREEN L21]: `tv-compat` detection, TV stylesheet generator, coverage test.
 - [ ] T8 (STACK-R5): compare all 78 pages, plus the TV-mode capture.
 - [ ] T9 (STACK-R10): owner checks the Vercel preview on the real TV.
 - [ ] T10: `/cto-flow:verify actualizacion-stack`, then close and promote to main.
@@ -118,3 +118,12 @@ Spec approved 2026-12-22 (commit 4c6cb91). Every task runs inline: they are sequ
   - Change from the design: `tailwindcss-animate` 1.0.7 stays, moved to devDependencies, next to the new alias `tailwindcss-v3` (`npm:tailwindcss@3.4.19`). Both are for the TV generator (T7), which builds the dialog animations with that plugin. The app build no longer uses either.
   - Checks: `node --test tests/actualizacion-stack.test.cjs` 7/7 pass. `pnpm exec tsc --noEmit` exit 0. `pnpm build` exit 0, 51/51 static pages. Full `node --test`: 177 pass, 5 fail, all from T7 that has no code yet (`[STACK-R6]`..`[STACK-R9]` and `tests/resumen-compat.test.cjs`, which now reads `src/styles/resumen-tv.css`).
   - The visual comparison against the delivery 1 baseline runs in T8.
+- L20 (2026-12-22, T6 native review): `gentle-ai review assess` on 398b750..3b7e85c, committed-only, untracked T7 files excluded, escalated with item 5: risk high (dependencies; the codemod touched `profile/security/page.tsx`), `review_due: true`. Owner standing choice: "Review this change" (granted). Lenses `review-risk` and `review-reliability`, lineage `review-50c511b4800eaec3`.
+  - `review-risk`: completed. `review-reliability`: one CRITICAL, candidate-caused finding, `R3-001` (`src/app/globals.css:3-4`): with `@import 'tailwindcss'` every Tailwind rule sits in `@layer`, which Chromium 68/79 drops, so on the LG TV the Resumen loses its styles until the TV stylesheet of T7 exists.
+  - The finding is right about this commit alone. T7 fixes it, but the correction budget is 200 lines and T7 is well over that (the generated sheet alone is about 2.4k lines). No correction plan was submitted; the lineage stays in `correction_required`. The owner decides whether to release it or to review T6 and T7 together. Until then, 3b7e85c must not ship without T7.
+- L21 (2026-12-22, T7 GREEN):
+  - `src/lib/tv-compat.ts`: `needsTvStyles(css)` is true when `CSS.supports('color', 'color-mix(in srgb, red, red)')` is false; `markTvStyles(root, css)` then adds `resumen-tv` to `<html>` and returns its cleanup. `soporte-resumen.tsx` calls it in one `useEffect`, so the class lives only while the Resumen is open.
+  - `scripts/build-tv-css.mjs` (`pnpm tv-css`) writes `src/styles/resumen-tv.css`. It runs Tailwind 3.4.19 (alias `tailwindcss-v3`) over the Resumen page, the dashboard layout, the root layout and everything they import (61 files), once light and once dark, with the theme in hex. Every rule is scoped under `.resumen-tv`, dark values under `.resumen-tv.dark`; `color-mix(in oklab, ...)` in arbitrary classes is resolved to hex per mode; keyframes are renamed `resumen-tv-*`. Output: 644 rules, 55 KB, 0 rules outside `.resumen-tv`.
+  - Only `src/app/(dashboard)/tickets/resumen/page.tsx` imports the sheet. The old `.resumen-compat` block (105 lines under `@supports not (color: oklch(0 0 0))`) left `globals.css`.
+  - Checks: `node --test tests/resumen-tv.test.cjs tests/resumen-compat.test.cjs` 7/7. `pnpm exec tsc --noEmit` exit 0. Full `node --test`: 184/184.
+  - Differential of `cn()`: the 146 calls in `src` with two or more literal classes, merged with tailwind-merge 2.6.1 (scratch install outside the repo) and 3.7.3: 0 differences. Sanity check: `h-(--x)` + `h-4` does differ (2.6.1 keeps both, 3.7.3 keeps `h-4`). New test `cn() merges classes the same way it did with tailwind-merge 2` pins four of those cases.

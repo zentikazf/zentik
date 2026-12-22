@@ -101,6 +101,14 @@ test("[STACK-R12] cn() keeps only the last of two Tailwind 4 classes for the sam
   assert.equal(cn("inset-shadow-sm", "inset-shadow-md"), "inset-shadow-md");
 });
 
+test("cn() merges classes the same way it did with tailwind-merge 2", () => {
+  const { cn } = loader()("src/lib/utils.ts");
+  assert.equal(cn("px-2 py-1", "px-4"), "py-1 px-4");
+  assert.equal(cn("a", false, undefined, null, "", "b"), "a b");
+  assert.equal(cn("text-muted-foreground", "text-xs"), "text-muted-foreground text-xs");
+  assert.equal(cn("bg-card", { "bg-muted": true, hidden: false }), "bg-muted");
+});
+
 test("[STACK-R13] globals.css imports tw-animate-css", () => {
   const css = fs.readFileSync("src/app/globals.css", "utf8");
   assert.ok(/@import\s+["']tw-animate-css["']\s*;/.test(css), "globals.css has no @import 'tw-animate-css'");
