@@ -8,6 +8,32 @@
   "enforcement": "ci",
   "checker_version": "0.1.0",
   "created_at": "2026-12-21T19:44:54.547Z",
-  "approvals": [],
+  "approvals": [
+    {
+      "at": "2026-12-22T12:16:39.056Z",
+      "by": {
+        "name": "",
+        "email": "jf0981157235@gmail.com"
+      },
+      "spec_commit": "98fa7fb4de8e08bea37c01d11d074b4a1f8363a3",
+      "base_sha": "51b94fb21e81261438b48889d3df8dea319b9de3",
+      "scope": "full",
+      "files": {
+        "docs/specs/actualizacion-stack/requirements.md": {
+          "blob_sha256": "69275890d9d29ea09418130deb0817c68efd0b7c1949292ca5702f99a569c8dc",
+          "normative_sha256": "91e498e5075be29bd922ef17c40c7df9e79e7aa340731dcd914b170916c7816c"
+        },
+        "docs/specs/actualizacion-stack/design.md": {
+          "blob_sha256": "94a53df4b1fb6060c0ba2e52004f08c247348e112ac36f82fedf59a12cb742ee",
+          "normative_sha256": "1e34f8cd727a144ec135d8991fc92850853670cf4e3232cd70c5882d8adf1eb0"
+        }
+      },
+      "versions": {
+        "checker": "0.1.0",
+        "node": "v24.13.1",
+        "git": "git version 2.53.0.windows.2"
+      }
+    }
+  ],
   "waivers": []
 }
