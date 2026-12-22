@@ -19,3 +19,6 @@ coverage/
 npm-debug.log*
 pnpm-debug.log*
 .sentryclirc
+
+# Written and re-added by `next dev` (Next 16 agent rules); not project code
+AGENTS.md
