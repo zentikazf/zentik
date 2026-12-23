@@ -75,6 +75,7 @@ Source: S3
 ### STACK-R12
 Cuando `cn()` recibe dos clases de Tailwind 4 para la misma propiedad, el sistema DEBE conservar solo la última.
 Source: S3
+Kind: non-behavioral
 
 ### STACK-R13
 El sistema DEBE importar `tw-animate-css` en `src/app/globals.css`, que es lo que genera las animaciones `animate-in`, `fade-in-*`, `zoom-in-*` y `slide-in-from-*` de diálogos y menús.
