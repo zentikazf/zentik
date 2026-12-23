@@ -14,6 +14,7 @@ Branch: `feat/boardui-barra-lateral` (sidebar, board and TV page). Delivery: ask
 - S5. "cerremos esa tarea en zentik local": close the stack upgrade task in the local planner.
 - S6. "empieza avisame cuando esta en producción dichos cambios".
 - S7. New dependencies follow the 14-day rule: `react-aria-components` 1.23.0 (2026-12-02) and `@remixicon/react` 4.9.0 (2026-01-29). The BoardUI CLI is not used: its code comes straight from its registry (`https://www.boardui.com/r/<name>.json`, MIT).
+- S8. "no cambiaste el estilo del charts y esas cosas de reporte yo quiero que lo personalices pero con los datos que esta ahí por favor": the charts of `/tickets/resumen-tv` follow BoardUI's dashboard chart cards (a label over the figure with a chip, a line under it, the legend on the right, the figure swaps to the hovered day or client), with the data the page already has. The current Resumen is not touched.
 
 ## Tasks
 
@@ -25,7 +26,8 @@ Branch: `feat/boardui-barra-lateral` (sidebar, board and TV page). Delivery: ask
 | T4 | S3 | delegated (parallel unit) | done | 84257a6: board writer + parent (nav to /board, due-date tones, RED->GREEN dueTone) |
 | T5 | S4 | delegated (parallel unit, user asked for a subagent) | done | 3698ed1: /tickets/resumen-tv + BoardUI in pnpm tv-css; RED->GREEN [BOARDUI-S4] |
 | T6 | S5 | inline | done | stack task closed in the local planner, 5 BoardUI subtasks created |
-| T7 | S6 | inline | open | PRs, production check |
+| T7 | S6 | inline | done | PR #93 to develop (1c36493), PR #94 to main (605e20a), Vercel Production OK, /tickets/resumen-tv 200 |
+| T8 | S8 | inline | done | branch `feat/resumen-tv-graficos`: RED->GREEN [BOARDUI-S8], node --test 208/208, tsc 0, renders light, dark, hover and TV simulation |
 
 ## Log
 
@@ -42,3 +44,4 @@ Branch: `feat/boardui-barra-lateral` (sidebar, board and TV page). Delivery: ask
 - L11: checks at 3698ed1: `node --test` 202/202, `npx tsc --noEmit` 0, `pnpm build` OK, `pnpm tv-css` regenerated. Not verified: the real TV, dragging against the real backend, saving the board and column dialogs, creating a task.
 - L12: native review (RDD on). The branch range 56730ff..3698ed1 assessed `medium`, `under_budget`. a09f654 alone, escalated for item 5, assessed `high`; START stopped with `lens_context_budget_exceeded` (8191 lines, mostly vendored MIT code and the lockfile), no authority created. Not split: item 5 goes to the independent verifier instead.
 - L13: independent verifier (item 5) at 3698ed1. S7 met: only the two dependencies added, pinned exact, published 2026-01-29 and 2026-12-02, new transitive packages on or before 2026-12-02; react-aria-components is Apache-2.0, @remixicon/react uses the Remix Icon License 1.0. No token collisions. Blocker B1: the collapsed rail hid every live counter. Fixed in 4955504 (counter over the icon, capped "9+", test [BOARDUI-S2]); recheck: fixed, 203/203, tsc 0. Also fixed: Ctrl/Cmd+L only with the desktop panel visible (A1), no fixed aria-label hiding counts (A2). BoardUI MIT notice added in `THIRD_PARTY_NOTICES.md` (A8). Not changed, reported: board menu unreachable if the board fails to load (A3), project header chips and Config move on every project page (A5), cards drop description, "New" and "Tú" badges (A6).
+- L14 (2026-12-23, owner): "y ahora entonces ya esta todo cerrado, pero no cambiaste el estilo del charts y esas cosas de reporte yo quiero que lo personalices pero con los datos que esta ahí por favor". T8: "Ingresos por día", "Por cliente" and "Por asesor" use one BoardUI chart-card header (`Card` in cards.tsx, figures from `chart-view.ts`). Bars: rounded top, flat base, 2px gap between parts; colours checked with the dataviz validator against #f5f5f5 and #171717 (rose-500 with stripes, emerald-600/400, neutral-300/700 as context gray; CVD 9.1 light, 11.7 dark). On the TV the legend uses a margin, not `gap` (Chromium < 84 does not space loose text).

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentType, ReactNode } from 'react';
+import { useState, type ComponentType, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -20,6 +20,7 @@ import { Chip, type ChipColor } from '@/components/base/badges/chip';
 import { StatusDot } from '@/components/base/badges/status-dot';
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@/components/base/table/table';
 import { STATUS_LABEL } from '@/components/tickets/ticket-status-machine';
+import { useCountUp } from '@/hooks/use-count-up';
 import { businessDayKey } from '@/lib/business-time';
 import { detectPreset } from '@/lib/support-period';
 import {
@@ -35,6 +36,7 @@ import { getInitials } from '@/lib/utils';
 import type { TicketsSummary } from '@/services/ticket.service';
 import type { TicketCounters, TicketStatus } from '@/types/ticket.types';
 import { cx } from '@/utils/cx';
+import { assigneeHeadline, clientHeadline, type Headline } from './chart-view';
 
 // Indicadores, franja por estado, "Por cliente" y "Por asesor" del Resumen con las piezas de BoardUI (tarjetas del
 // dashboard, chips, puntos de estado y tabla). Cada número que lleva a la bandeja es un enlace con los filtros.
@@ -42,20 +44,48 @@ import { cx } from '@/utils/cx';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring';
 const CARD = 'rounded-2xl bg-background-secondary-default p-4';
 
-export function Card({ id, title, hint, action, children }: { id: string; title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * Tarjeta de gráfico como las del dashboard de BoardUI: un rótulo sobre la cifra (que sube contando), su chip y una
+ * línea debajo; `aside` a la derecha (la leyenda o el aviso del clic). `animKey` cambia cuando la cifra pasa a ser
+ * la de otro día o cliente, para que entre con el fundido.
+ */
+export function Card({
+  id,
+  head,
+  animKey = 'total',
+  aside,
+  children,
+}: {
+  id: string;
+  head: Headline;
+  animKey?: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const display = useCountUp(head.value);
   return (
-    <section aria-labelledby={id} className={cx(CARD, 'flex min-w-0 flex-col gap-3')}>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id={id} className="text-headline-semibold text-text-primary">
-          {title}
-        </h2>
-        {hint && <span className="text-caption-1-medium text-text-secondary">{hint}</span>}
-        {action}
+    <section aria-labelledby={id} className={cx(CARD, 'flex min-w-0 flex-col gap-4')}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 id={id} className="truncate text-body-medium text-text-secondary">
+            {head.label}
+          </h2>
+          <div className="flex items-center gap-2">
+            <p key={animKey} className="animate-number-fade text-title-1-medium whitespace-nowrap tabular-nums text-text-primary">
+              {formatCount(display)}
+            </p>
+            {head.chip && <Chip color="neutral">{head.chip}</Chip>}
+          </div>
+          <p className="text-body-2-medium tabular-nums text-text-tertiary">{head.sub}</p>
+        </div>
+        {aside}
       </div>
       {children}
     </section>
   );
 }
+
+const HINT = <span className="shrink-0 text-caption-1-medium text-text-tertiary">Clic para verlos en Soporte</span>;
 
 type Icon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
@@ -235,15 +265,27 @@ function Track({ pct, others }: { pct: number; others?: boolean }) {
   );
 }
 
-/** "Por cliente": los 5 con más tickets y "Otros <n> clientes". */
+const OTHERS = 'otros';
+
+/** "Por cliente": los 5 con más tickets y "Otros <n> clientes". Al pasar o enfocar una fila, arriba va ese cliente. */
 export function ByClient({ byClient, filters }: { byClient: TicketsSummary['byClient']; filters: ResumenFilters }) {
   const { rows, others } = topClients(byClient);
+  const [active, setActive] = useState<string | null>(null);
+  const othersName = others ? `Otros ${formatCount(others.clients)} clientes` : '';
+  const hovered =
+    active === OTHERS && others ? { name: othersName, count: others.count } : (rows.find((r) => r.clientId === active) ?? null);
+  // La salida va en la lista y no en cada fila: entre dos filas la cifra no vuelve al total.
+  const enter = (id: string) => ({ onMouseEnter: () => setActive(id), onFocus: () => setActive(id), onBlur: () => setActive(null) });
   return (
-    <Card id="resumen-por-cliente" title="Por cliente" hint="Clic para verlos en Soporte">
-      <ul className="flex flex-col gap-1">
+    <Card id="resumen-por-cliente" head={clientHeadline(byClient, hovered)} animKey={active ?? 'total'} aside={HINT}>
+      <ul className="flex flex-col gap-1" onMouseLeave={() => setActive(null)}>
         {rows.map((row) => (
           <li key={row.clientId}>
-            <Link href={drill.client(filters, row.clientId)} className={cx(BAR_ROW, 'transition-colors hover:bg-background-secondary-hover', FOCUS)}>
+            <Link
+              href={drill.client(filters, row.clientId)}
+              {...enter(row.clientId)}
+              className={cx(BAR_ROW, 'transition-colors hover:bg-background-secondary-hover', FOCUS)}
+            >
               <span className="truncate">{row.name}</span>
               <Track pct={row.pct} />
               <span className="text-right tabular-nums">{formatCount(row.count)}</span>
@@ -252,8 +294,8 @@ export function ByClient({ byClient, filters }: { byClient: TicketsSummary['byCl
         ))}
         {others && (
           // No hay un filtro "los demás clientes": esta fila no lleva a la bandeja.
-          <li className={BAR_ROW}>
-            <span className="truncate text-text-secondary">Otros {formatCount(others.clients)} clientes</span>
+          <li className={BAR_ROW} onMouseEnter={() => setActive(OTHERS)}>
+            <span className="truncate text-text-secondary">{othersName}</span>
             <Track pct={others.pct} others />
             <span className="text-right tabular-nums">{formatCount(others.count)}</span>
           </li>
@@ -267,7 +309,7 @@ export function ByClient({ byClient, filters }: { byClient: TicketsSummary['byCl
 export function ByAssignee({ byAssignee, filters }: { byAssignee: TicketsSummary['byAssignee']; filters: ResumenFilters }) {
   const router = useRouter();
   return (
-    <Card id="resumen-por-asesor" title="Por asesor" hint="Clic para verlos en Soporte">
+    <Card id="resumen-por-asesor" head={assigneeHeadline(byAssignee)} aside={HINT}>
       <Table size="sm" aria-labelledby="resumen-por-asesor">
         <TableHeader>
           <TableColumn isRowHeader>Asesor</TableColumn>
