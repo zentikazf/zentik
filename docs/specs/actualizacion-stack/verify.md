@@ -3,12 +3,12 @@
 <!-- Written by sdd.mjs evidence. /cto-flow:verify fills ## Verdict. Never edit the matrix by hand. -->
 
 Code-fingerprint: 438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b
-HEAD: 1fe879d9325a015cf2b8459f816a9eb2f7172b56
+HEAD: 32cb150812f716ed75a52ff107a8c724e24b6f9b
 Base-SHA: 51b94fb21e81261438b48889d3df8dea319b9de3
 Spec-commit: 3f0613fa25721e4e6acc11187ae8b805468d978b
-Generated: 2026-12-23T14:01:03.742Z
+Generated: 2026-12-23T14:33:50.050Z
 
-| ID | S# | tests | result @1fe879d vs base 51b94fb | file:line | Status |
+| ID | S# | tests | result @32cb150 vs base 51b94fb | file:line | Status |
 |---|---|---|---|---|---|
 | STACK-R1 | S1 | [STACK-R1] package.json pins the upgraded stack to exact versions | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:79 | Met |
 | STACK-R2 | S7 | - | - | - | Waived: Veriried |
