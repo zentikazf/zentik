@@ -14,7 +14,7 @@ Generated: 2026-12-23T12:21:18.420Z
 | STACK-R2 | S7 | - | - | - | Unverified: non-behavioral, needs waive |
 | STACK-R3 | S6 | [STACK-R3] package.json keeps the current majors of the packages left out of the upgrade | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:14 | Met |
 | STACK-R4 | S3 | - | - | - | Waived: Verified |
-| STACK-R5 | S8 | - | - | - | Unverified: non-behavioral, needs waive |
+| STACK-R5 | S8 | - | - | - | Waived: Verified |
 | STACK-R6 | S5 | [STACK-R6] without color-mix(), the html element gets resumen-tv while the Resumen is open | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:20 | Unverified: mutation not configured |
 | STACK-R7 | S5 | [STACK-R7] the TV stylesheet uses only hex colors and no syntax the TV ignores | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:40 | Unverified: mutation not configured |
 | STACK-R8 | S5 | [STACK-R8] the TV stylesheet has a rule for every class the Resumen page and the dashboard layout write; [STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates; [STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors; [STACK-R8] the TV stylesheet applies the dark: classes inside html.dark | HEAD 4/4 pass; base 0/4 pass | tests/resumen-tv.test.cjs:99 | Unverified: mutation not configured |
