@@ -79,7 +79,7 @@ export function TicketThread({ chat, channelId, className }: { chat: Chat; chann
                   {!isAttachmentOnly(msg) && (
                     <div
                       className={cn(
-                        'whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
+                        'whitespace-pre-wrap wrap-break-word rounded-2xl px-3.5 py-2 text-sm leading-relaxed',
                         isTeam
                           ? 'rounded-tr-sm bg-primary text-primary-foreground'
                           : 'rounded-tl-sm bg-secondary text-secondary-foreground',
@@ -145,7 +145,7 @@ export function TicketThread({ chat, channelId, className }: { chat: Chat; chann
                   type="button"
                   onClick={() => chat.removePending(p.id)}
                   aria-label="Quitar adjunto"
-                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow hover:opacity-90"
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm hover:opacity-90"
                 >
                   <X className="h-3 w-3" />
                 </button>

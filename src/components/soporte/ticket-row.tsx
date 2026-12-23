@@ -45,7 +45,7 @@ export function TicketRow({ ticket, tab, selected, now, onOpen }: TicketRowProps
       aria-current={selected ? 'true' : undefined}
       className={cn(
         'group relative block w-full border-b border-border px-4 py-3 text-left transition-colors',
-        'hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         selected && 'bg-muted before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-foreground',
       )}
     >

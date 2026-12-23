@@ -58,7 +58,7 @@ export function TicketHistory({ events, className }: { events: TicketEvent[] | n
         <li key={ev.id} className="relative">
           <span
             className={cn(
-              'absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2',
+              'absolute left-[-25px] top-1.5 h-2.5 w-2.5 rounded-full border-2',
               i === 0 && dotClass(ev.type) === 'border-muted-foreground bg-background'
                 ? 'border-foreground bg-foreground'
                 : dotClass(ev.type),
@@ -67,7 +67,7 @@ export function TicketHistory({ events, className }: { events: TicketEvent[] | n
           />
           <div className="text-sm text-foreground">{describeEvent(ev)}</div>
           {importedNoteText(ev) && (
-            <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted px-2.5 py-1.5 text-sm text-foreground">
+            <p className="mt-1 whitespace-pre-wrap wrap-break-word rounded-md bg-muted px-2.5 py-1.5 text-sm text-foreground">
               {importedNoteText(ev)}
             </p>
           )}

@@ -613,7 +613,7 @@ export default function PortalTicketDetailPage() {
  <span className="w-full truncate text-center text-[9px] text-muted-foreground">{p.file.name}</span>
  </div>
  )}
- <button type="button" onClick={() => removePending(p.id)} aria-label="Quitar adjunto" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow hover:opacity-90">
+ <button type="button" onClick={() => removePending(p.id)} aria-label="Quitar adjunto" className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm hover:opacity-90">
  <X className="h-3 w-3"/>
  </button>
  </div>
@@ -632,7 +632,7 @@ export default function PortalTicketDetailPage() {
  onPaste={handlePaste}
  placeholder={isReadOnly ? (isResolved ? 'Ticket resuelto — chat de solo lectura' : isCancelled ? 'Ticket cancelado — chat de solo lectura' : 'Ticket cerrado — chat de solo lectura') : 'Escribe un mensaje o pega una imagen...'}
  disabled={sending || isReadOnly}
- className="flex-1 rounded-full border border-border bg-muted px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+ className="flex-1 rounded-full border border-border bg-muted px-4 py-2 text-sm focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring disabled:opacity-50"
  />
  <Button
  type="submit"

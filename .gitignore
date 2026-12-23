@@ -4,6 +4,7 @@ out/
 # Cache incremental de TypeScript (`incremental: true` en tsconfig). Lo reescribe CUALQUIER
 # corrida de tsc o next build, asi que trackeado ensucia el git status de todos, todo el tiempo.
 *.tsbuildinfo
+next-env.d.ts
 .env
 .env.local
 .env.*.local
@@ -18,3 +19,10 @@ coverage/
 npm-debug.log*
 pnpm-debug.log*
 .sentryclirc
+
+# Written and re-added by `next dev` (Next 16 agent rules); not project code
+AGENTS.md
+
+# StrykerJS sandbox and reports (stryker.config.mjs)
+.stryker-tmp/
+/reports/

@@ -31,7 +31,7 @@ export function MembersHeader({
   onAddMember,
 }: MembersHeaderProps) {
   return (
-    <div className="sticky top-0 z-10 -mx-6 -mt-6 mb-6 border-b border-border bg-background/95 px-6 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <div className="sticky top-0 z-10 -mx-6 -mt-6 mb-6 border-b border-border bg-background/95 px-6 py-4 backdrop-blur-sm supports-backdrop-filter:bg-background/80">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-lg font-bold text-foreground">Miembros</h1>
@@ -56,7 +56,7 @@ export function MembersHeader({
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Buscar por nombre o email..."
-              className="w-full rounded-xl border border-border bg-card px-9 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring sm:w-72"
+              className="w-full rounded-xl border border-border bg-card px-9 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring sm:w-72"
             />
             {query && (
               <button

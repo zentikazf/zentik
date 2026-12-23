@@ -21,7 +21,7 @@ export function RenderMarkdown({ content, className }: RenderMarkdownProps) {
   return (
     <div
       className={cn(
-        'prose prose-sm max-w-none break-words text-sm leading-relaxed',
+        'prose prose-sm max-w-none wrap-break-word text-sm leading-relaxed',
         'prose-p:my-1 prose-pre:my-2 prose-ul:my-1 prose-ol:my-1',
         'prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:text-xs',
         'prose-pre:bg-muted prose-pre:p-3 prose-pre:rounded-md',

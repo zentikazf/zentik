@@ -695,7 +695,7 @@ export default function BillingV2Page() {
         }}
       />
       {!clientView && dirty && (
-        <footer className="sticky bottom-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/95 p-4 shadow-lg backdrop-blur">
+        <footer className="sticky bottom-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/95 p-4 shadow-lg backdrop-blur-sm">
           <span className="text-sm">Cambios sin guardar</span>
           <Button
             disabled={saving || loading}

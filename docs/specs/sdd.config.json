@@ -1,0 +1,29 @@
+{
+  "test_commands": [
+    {
+      "name": "unit",
+      "command": "node --test --test-reporter=junit --test-reporter-destination={junit}"
+    }
+  ],
+  "format_command": null,
+  "base_setup_command": null,
+  "mutation_command": "node scripts/mutation.mjs",
+  "mutation_report": "reports/mutation/mutation.json",
+  "mutation_threshold": 70,
+  "risk_paths": {
+    "1": [],
+    "2": [
+      "next.config.mjs"
+    ],
+    "3": [],
+    "4": [],
+    "5": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "postcss.config.js",
+      "tsconfig.json",
+      "next.config.mjs"
+    ]
+  },
+  "probes": []
+}

@@ -70,7 +70,7 @@ function ResetPasswordInner() {
   }
 
   const inputClass = (field: keyof ResetPasswordInput) =>
-    `mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+    `mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
       fieldErrors[field]
         ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-destructive/20'
         : 'border-border bg-muted focus:border-ring focus:ring-ring/20'
@@ -78,7 +78,7 @@ function ResetPasswordInner() {
 
   if (!token) {
     return (
-      <div className="rounded-xl border border-border bg-card p-8 shadow-sm text-center">
+      <div className="rounded-xl border border-border bg-card p-8 shadow-xs text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
           <AlertCircle className="h-7 w-7 text-destructive" />
         </div>
@@ -98,7 +98,7 @@ function ResetPasswordInner() {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-8 shadow-xs">
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
           <KeyRound className="h-7 w-7 text-primary" />
@@ -188,7 +188,7 @@ function ResetPasswordInner() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="rounded-xl border border-border bg-card p-8 shadow-sm text-center text-sm text-muted-foreground">Cargando...</div>}>
+    <Suspense fallback={<div className="rounded-xl border border-border bg-card p-8 shadow-xs text-center text-sm text-muted-foreground">Cargando...</div>}>
       <ResetPasswordInner />
     </Suspense>
   );

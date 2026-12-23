@@ -44,7 +44,7 @@ function WelcomeChangePasswordModal({ onComplete, userName, roleName, orgName }:
  };
 
  return (
- <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+ <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
  <div className="w-full max-w-md rounded-xl border border-border bg-card p-8 shadow-2xl">
  {step === 'welcome' ? (
  <div className="text-center">
@@ -98,7 +98,7 @@ function WelcomeChangePasswordModal({ onComplete, userName, roleName, orgName }:
  required
  minLength={6}
  autoFocus
- className="w-full rounded-md border border-input bg-background px-4 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+ className="w-full rounded-md border border-input bg-background px-4 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-hidden focus:ring-1 focus:ring-ring"
  />
  <PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} className="top-1" />
  </div>
@@ -112,7 +112,7 @@ function WelcomeChangePasswordModal({ onComplete, userName, roleName, orgName }:
  onChange={(e) => setConfirm(e.target.value)}
  placeholder="Repite tu contrasena"
  required
- className="w-full rounded-md border border-input bg-background px-4 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
+ className="w-full rounded-md border border-input bg-background px-4 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-hidden focus:ring-1 focus:ring-ring"
  />
  <PasswordToggle visible={showConfirm} onToggle={() => setShowConfirm((v) => !v)} className="top-1" />
  </div>

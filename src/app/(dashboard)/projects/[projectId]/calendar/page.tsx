@@ -242,7 +242,7 @@ export default function ProjectCalendarPage() {
  <div className="flex items-center gap-4 text-xs text-muted-foreground">
  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary"/> Tareas</span>
  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success"/> Sprints</span>
- <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warning/100"/> Reuniones</span>
+ <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warning"/> Reuniones</span>
  </div>
 
  <div className="flex gap-5">

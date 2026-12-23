@@ -89,7 +89,7 @@ export default function ChatPage() {
  return (
  <div className="flex h-[calc(100vh-8rem)] gap-4">
  {/* Sidebar */}
- <div className="flex w-72 flex-shrink-0 flex-col rounded-xl border border-border bg-card">
+ <div className="flex w-72 shrink-0 flex-col rounded-xl border border-border bg-card">
  <div className="flex items-center justify-between p-4 pb-2">
  <h2 className="text-lg font-semibold text-foreground">Chat</h2>
  <Button size="icon"variant="ghost"className="h-8 w-8"onClick={() => setCreateOpen(true)}>

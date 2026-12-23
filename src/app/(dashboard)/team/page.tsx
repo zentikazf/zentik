@@ -172,7 +172,7 @@ function CreateMemberDialog({
  onChange={(e) => setName(e.target.value)}
  placeholder="Juan Pérez"
  required
- className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+ className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
  />
  </div>
 
@@ -184,7 +184,7 @@ function CreateMemberDialog({
  onChange={(e) => setEmail(e.target.value)}
  placeholder="juan@empresa.com"
  required
- className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+ className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
  />
  </div>
 
@@ -359,7 +359,7 @@ export default function TeamPage() {
 
  {/* Stats Cards — Blue theme */}
  <div className="grid gap-4 sm:grid-cols-3">
- <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-background p-5 ">
+ <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-linear-to-br from-primary/10 to-background p-5 ">
  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15/50">
  <Users className="h-5 w-5 text-primary"/>
  </div>
@@ -368,7 +368,7 @@ export default function TeamPage() {
  <p className="text-xs text-muted-foreground">Miembros</p>
  </div>
  </div>
- <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-background p-5 ">
+ <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-linear-to-br from-primary/10 to-background p-5 ">
  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15/50">
  <Shield className="h-5 w-5 text-primary"/>
  </div>
@@ -377,7 +377,7 @@ export default function TeamPage() {
  <p className="text-xs text-muted-foreground">Roles activos</p>
  </div>
  </div>
- <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 to-background p-5 ">
+ <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-linear-to-br from-primary/10 to-background p-5 ">
  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15/50">
  <Settings2 className="h-5 w-5 text-primary"/>
  </div>
@@ -399,7 +399,7 @@ export default function TeamPage() {
  <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>
  <input
  placeholder="Buscar por nombre, email o rol..."
- className="w-full rounded-full bg-card py-3 pl-11 pr-4 text-sm text-muted-foreground placeholder:text-muted-foreground outline-none ring-1 ring-border focus:ring-2 focus:ring-ring/30"
+ className="w-full rounded-full bg-card py-3 pl-11 pr-4 text-sm text-muted-foreground placeholder:text-muted-foreground outline-hidden ring-1 ring-border focus:ring-2 focus:ring-ring/30"
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  />

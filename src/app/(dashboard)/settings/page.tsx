@@ -39,7 +39,7 @@ export default function SettingsPage() {
           const Icon = link.icon;
           return (
             <Link key={link.href} href={link.href}>
-              <div className="flex items-start gap-4 rounded-xl border border-border bg-card p-5 transition-all hover:shadow-sm group">
+              <div className="flex items-start gap-4 rounded-xl border border-border bg-card p-5 transition-all hover:shadow-xs group">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent">
                   <Icon className="h-5 w-5 text-accent-foreground" />
                 </div>

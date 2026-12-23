@@ -108,7 +108,7 @@ export default function PricingPage() {
  className={`relative rounded-lg border p-8 ${
  plan.highlighted
  ? 'border-primary shadow-lg ring-2 ring-primary'
- : 'shadow-sm'
+ : 'shadow-xs'
  }`}
  >
  {plan.highlighted && (

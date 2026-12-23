@@ -231,7 +231,7 @@ export default function SecurityPage() {
  value={passwordForm.currentPassword}
  onChange={(e) => handlePasswordFieldChange('currentPassword', e.target.value)}
  autoComplete="current-password"
- className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+ className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
  passwordErrors.currentPassword
  ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-destructive/20'
  : 'border-border bg-muted focus:border-ring focus:ring-ring/20'
@@ -255,7 +255,7 @@ export default function SecurityPage() {
  onChange={(e) => handlePasswordFieldChange('newPassword', e.target.value)}
  placeholder="Mínimo 8 caracteres"
  autoComplete="new-password"
- className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+ className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
  passwordErrors.newPassword
  ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-destructive/20'
  : 'border-border bg-muted focus:border-ring focus:ring-ring/20'
@@ -279,7 +279,7 @@ export default function SecurityPage() {
  onChange={(e) => handlePasswordFieldChange('confirmPassword', e.target.value)}
  placeholder="Repite la nueva contraseña"
  autoComplete="new-password"
- className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+ className={`block w-full rounded-xl border px-4 py-2.5 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
  passwordErrors.confirmPassword
  ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-destructive/20'
  : 'border-border bg-muted focus:border-ring focus:ring-ring/20'

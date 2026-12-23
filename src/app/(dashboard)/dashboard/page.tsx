@@ -584,7 +584,7 @@ export default function DashboardPage() {
 
           {/* ── Pendientes de Aprobación (destacado, debajo de KPIs) ── */}
           {approvals.length > 0 && (
-            <div className="rounded-xl border-2 border-warning/40 bg-gradient-to-r from-warning/10 to-warning/5 p-5 shadow-sm">
+            <div className="rounded-xl border-2 border-warning/40 bg-linear-to-r from-warning/10 to-warning/5 p-5 shadow-xs">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="flex h-9 w-9 items-center justify-center rounded-full bg-warning/20">
@@ -1222,7 +1222,7 @@ export default function DashboardPage() {
                   const memberCount = project._count?.members || 0;
                   return (
                     <Link key={project.id} href={`/projects/${project.id}/alcance`} className="block">
-                      <div className="group rounded-xl border border-border p-4 transition-all hover:border-primary/30 hover:shadow-sm">
+                      <div className="group rounded-xl border border-border p-4 transition-all hover:border-primary/30 hover:shadow-xs">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-semibold text-card-foreground group-hover:text-primary transition-colors">
                             {project.name}
@@ -1260,7 +1260,7 @@ export default function DashboardPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {approvals.slice(0, 6).map((task: any) => (
                   <Link key={task.id} href={`/projects/${task.projectId}/approvals`} className="block">
-                    <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 transition-all hover:bg-warning/10 hover:shadow-sm">
+                    <div className="rounded-xl border border-warning/20 bg-warning/5 p-4 transition-all hover:bg-warning/10 hover:shadow-xs">
                       <p className="truncate text-sm font-medium text-card-foreground">{task.title}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{task.project?.name}</p>
                       {task.assignments?.[0]?.user && (
