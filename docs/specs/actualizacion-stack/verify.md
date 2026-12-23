@@ -2,13 +2,13 @@
 
 <!-- Written by sdd.mjs evidence. /cto-flow:verify fills ## Verdict. Never edit the matrix by hand. -->
 
-Code-fingerprint: 438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b
-HEAD: 32cb150812f716ed75a52ff107a8c724e24b6f9b
+Code-fingerprint: 283348bd8d56523595b147b240a1ed8b37b7d1c6b665b1cde12c980aab8e8111
+HEAD: 2c6174181036230dd6c3265763dfca2bafb123d7
 Base-SHA: 51b94fb21e81261438b48889d3df8dea319b9de3
 Spec-commit: 3f0613fa25721e4e6acc11187ae8b805468d978b
-Generated: 2026-12-23T14:33:50.050Z
+Generated: 2026-12-23T14:53:25.182Z
 
-| ID | S# | tests | result @32cb150 vs base 51b94fb | file:line | Status |
+| ID | S# | tests | result @2c61741 vs base 51b94fb | file:line | Status |
 |---|---|---|---|---|---|
 | STACK-R1 | S1 | [STACK-R1] package.json pins the upgraded stack to exact versions | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:79 | Met |
 | STACK-R2 | S7 | - | - | - | Waived: Veriried |
@@ -58,6 +58,56 @@ Generated: 2026-12-23T14:33:50.050Z
 - 188 test case(s) at base
 
 ## Verdict
-Verdict: pending
-Evidence: 438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b
-Runs: 1
+Verdict: PASS
+Evidence: 283348bd8d56523595b147b240a1ed8b37b7d1c6b665b1cde12c980aab8e8111
+Runs: 2
+
+Rows:
+| ID | Matrix | Verifier | Note |
+|---|---|---|---|
+| STACK-R1 | Met | agree | tests/actualizacion-stack.test.cjs:79 checks every package for exact x.y.z and the right major, and checks eslint-config-next equals next. package.json matches: next 16.5.1, react/react-dom 19.3.1, @types/react 19.3.3, @types/react-dom 19.3.0, tailwindcss 4.3.5, @tailwindcss/postcss 4.3.5, tailwind-merge 3.7.3, tw-animate-css 1.4.0, eslint-config-next 16.5.1. Fails at base. |
+| STACK-R2 | Waived | agree | Owner waiver. Its reason ("Veriried") cites no publish dates, and I cannot check the 14-day rule from the evidence. |
+| STACK-R3 | Met | agree | Preserve test pins recharts 2, zod 3, lucide-react 0, react-day-picker 9, react-markdown 9, typescript 5. Passes at base and HEAD, and package.json keeps those ranges. |
+| STACK-R4 | Waived | agree | Owner waiver, recorded at fingerprint c4db…, not the current code. The CI `build` job (`pnpm build`, frozen lockfile) still enforces it on every PR. |
+| STACK-R5 | Waived | agree | Owner waiver, recorded at fingerprint c4db…. The code changed at least twice after that (438e…, then 283348…). See advisory 1. |
+| STACK-R6 | Met | agree | tests/resumen-tv.test.cjs:20 calls markTvStyles with a fake CSS.supports. The class is added without color-mix(), removed on cleanup, and never added with color-mix(). It also pins the useEffect wiring at soporte-resumen.tsx:77. src/lib/tv-compat.ts does this. Fails at base. |
+| STACK-R7 | Met | agree | :41 rejects all six forbidden tokens and any rgb/hsl/hwb/lab/lch/oklab/color() function. The sheet has only hex values, plus the `transparent` and `currentColor` keywords (advisory 3). |
+| STACK-R8 | Met | agree | :100 compares every class that Tailwind 4 turns into a utility, across the import graph of the page and both layouts, with the `.resumen-tv` selectors in the sheet. :117 requires the committed sheet to equal the generator's output. :123 and :135 guard the dark copy. Fails at base. |
+| STACK-R9 | Met | agree | :146 scans src for imports of resumen-tv.css and expects only tickets/resumen/page.tsx, which imports it at line 6. Fails at base. |
+| STACK-R10 | Waived | agree | Owner waiver (real TV), recorded at fingerprint 438e…, one code change before the current one. |
+| STACK-R11 | Met | agree | :28 loads the page with a mocked redirect and params as a Promise, and asserts `/tickets?ticket=tk_123&panel=open`. The page awaits params. Fails at base. |
+| STACK-R12 | Waived | agree | Made non-behavioral and waived by the owner (S10). The test at :98 stays in the suite and passes. |
+| STACK-R13 | Met | agree | :112 checks `@import 'tw-animate-css';`. globals.css:4 has it. Fails at base. |
+| STACK-R14 | Met | agree | Preserve test pins every color variable and --radius of :root and .dark. Passes at base and HEAD, and globals.css:225-354 keeps them. |
+| STACK-R15 | Met | agree | Preserve test imports next.config.mjs in production mode and deep-compares the five headers and the full CSP. next.config.mjs is not in the diff (unchanged), and the test passes at base and HEAD. |
+
+S#:
+| S# | Requirements | Verdict | Note |
+|---|---|---|---|
+| S1 | STACK-R1 | met | Every pinned version is a plain x.y.z with no pre-release suffix. |
+| S3 | STACK-R4, STACK-R11, STACK-R12, STACK-R13 | met | Params-as-promise redirect and tw-animate-css import are met. Build and cn() are waived by the owner, and CI runs the build. |
+| S5 | STACK-R6, STACK-R7, STACK-R8, STACK-R9, STACK-R10 | met | Separate sheet in hex, loaded only by the Resumen page, covering the page and layout utilities. The owner confirmed on the TV (R10, waived). Caveats in advisories 2 and 3. |
+| S6 | STACK-R3 | met | Majors kept outside the upgrade. The extra dependencies (tailwindcss-v3 alias for the TV generator, Stryker) are explained by S5 and S11. |
+| S7 | STACK-R2 | met | Waived by the owner. "esperar los 14 días" cannot be checked from the evidence (advisory 4). |
+| S8 | STACK-R5, STACK-R14 | met | Theme values pinned (R14). Visual comparison waived by the owner (R5), but on earlier code (advisory 1). |
+
+Risk sections:
+- Item 2 (CSP/headers): the R15 guard is in place and next.config.mjs is unchanged. The other checks it promises are manual (console during captures, `curl -I`) and cannot be checked here. Rollback is a plain PR revert.
+- Item 5 (deps/build/deploy): c:\Users\cfarias\Documents\zentikk\zentik\.github\workflows\ci.yml runs `node --test` and `pnpm build` with `--frozen-lockfile`. CI and c:\Users\cfarias\Documents\zentikk\zentik\Dockerfile use Node 20, which is at least the Next 16 minimum of 20.9.
+- Item 6 (visual): the R7 and R8 tests run in CI through `node --test`. The rest (R5 comparison, R10 TV check) is covered by owner waivers.
+
+Blockers:
+none
+
+Advisories:
+1. The waivers are stale. R2, R4, R5 and R12 were recorded at fingerprint c4db…, R10 at 438e…, and the current code is 283348…. The owner's "Verified" for the 78-page comparison (R5) and the TV check (R10) covers earlier code. Re-confirming them on the final code is advisable.
+2. R8's test only counts classes that Tailwind 4 turns into utilities. The non-Tailwind class `no-flex-gap` (soporte-resumen.tsx:187) has no rule under `.resumen-tv` in the TV sheet. Its rules are in globals.css:371-473, which loads on every page. They are unlayered, so they still reach the TV. They probably existed at base, but the truncated diff cannot confirm that.
+3. The TV sheet uses the keywords `transparent` and `currentColor` (for example resumen-tv.css:229, 1169, 1277). These are not hex literals. The R7 test does not catch them, and the requirement only says "solo colores en hex".
+4. The R2 waiver reason ("Veriried") gives no npm publish dates or commit date, so the 14-day rule for next 16.5.1, react 19.3.1 and the others has no evidence in the input.
+5. diff_truncated is true: the diff stops inside src/app/globals.css. I checked the files after that point (scripts/build-tv-css.mjs, src/lib/tv-compat.ts, src/styles/resumen-tv.css, soporte-resumen.tsx, the tests) in the working tree, which may not equal head_sha exactly.
+6. The `lint` script (`next lint`, removed in Next 16) was deleted and nothing replaced it. There is no ESLint config in the repo, so linting is simply not set up. This was already the case at base.
+7. The risk item 5 rollback says the two deliveries are separate PRs ("Revertir la 2 deja Next 16 con Tailwind 3"). The base..HEAD range has both, so I cannot confirm they are independently revertible.
+8. CI and the Dockerfile use Node 20, which reached end-of-life in April 2026. It still meets the Next 16 minimum.
+9. The orphan_tests are tagged DOC-, TKWAIT- and OSDN- (other specs) and do not affect this feature. Mutation is 76.5 against a threshold of 70 (S12) with exit 0. removed_id_tests, probes, base_run_notes and lint_flags are empty.
+
+Files consulted: c:\Users\cfarias\Documents\zentikk\zentik\tests\actualizacion-stack.test.cjs, c:\Users\cfarias\Documents\zentikk\zentik\tests\resumen-tv.test.cjs, c:\Users\cfarias\Documents\zentikk\zentik\package.json, c:\Users\cfarias\Documents\zentikk\zentik\next.config.mjs, c:\Users\cfarias\Documents\zentikk\zentik\src\app\globals.css, c:\Users\cfarias\Documents\zentikk\zentik\src\styles\resumen-tv.css, c:\Users\cfarias\Documents\zentikk\zentik\scripts\build-tv-css.mjs, c:\Users\cfarias\Documents\zentikk\zentik\src\lib\tv-compat.ts, c:\Users\cfarias\Documents\zentikk\zentik\src\components\soporte\resumen\soporte-resumen.tsx, c:\Users\cfarias\Documents\zentikk\zentik\src\app\(dashboard)\tickets\[ticketId]\page.tsx, c:\Users\cfarias\Documents\zentikk\zentik\src\app\(dashboard)\tickets\resumen\page.tsx, c:\Users\cfarias\Documents\zentikk\zentik\postcss.config.js, c:\Users\cfarias\Documents\zentikk\zentik\Dockerfile, c:\Users\cfarias\Documents\zentikk\zentik\.github\workflows\ci.yml
