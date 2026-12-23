@@ -2,27 +2,27 @@
 
 <!-- Written by sdd.mjs evidence. /cto-flow:verify fills ## Verdict. Never edit the matrix by hand. -->
 
-Code-fingerprint: c4db37ff646542ff147b6d8a78042d4e1023247a28ab7cd75496803dba16d3fa
-HEAD: 01b96f44740ce2e27a51f09cfc95ae276a9cdeb7
+Code-fingerprint: 438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b
+HEAD: 1fe879d9325a015cf2b8459f816a9eb2f7172b56
 Base-SHA: 51b94fb21e81261438b48889d3df8dea319b9de3
 Spec-commit: 3f0613fa25721e4e6acc11187ae8b805468d978b
-Generated: 2026-12-23T12:21:18.420Z
+Generated: 2026-12-23T14:01:03.742Z
 
-| ID | S# | tests | result @01b96f4 vs base 51b94fb | file:line | Status |
+| ID | S# | tests | result @1fe879d vs base 51b94fb | file:line | Status |
 |---|---|---|---|---|---|
-| STACK-R1 | S1 | [STACK-R1] package.json pins the upgraded stack to exact versions | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:79 | Unverified: mutation not configured |
+| STACK-R1 | S1 | [STACK-R1] package.json pins the upgraded stack to exact versions | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:79 | Met |
 | STACK-R2 | S7 | - | - | - | Waived: Veriried |
 | STACK-R3 | S6 | [STACK-R3] package.json keeps the current majors of the packages left out of the upgrade | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:14 | Met |
 | STACK-R4 | S3 | - | - | - | Waived: Verified |
 | STACK-R5 | S8 | - | - | - | Waived: Verified |
-| STACK-R6 | S5 | [STACK-R6] without color-mix(), the html element gets resumen-tv while the Resumen is open | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:20 | Unverified: mutation not configured |
-| STACK-R7 | S5 | [STACK-R7] the TV stylesheet uses only hex colors and no syntax the TV ignores | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:40 | Unverified: mutation not configured |
-| STACK-R8 | S5 | [STACK-R8] the TV stylesheet has a rule for every class the Resumen page and the dashboard layout write; [STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates; [STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors; [STACK-R8] the TV stylesheet applies the dark: classes inside html.dark | HEAD 4/4 pass; base 0/4 pass | tests/resumen-tv.test.cjs:99 | Unverified: mutation not configured |
-| STACK-R9 | S5 | [STACK-R9] only the Resumen page loads the TV stylesheet | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:145 | Unverified: mutation not configured |
+| STACK-R6 | S5 | [STACK-R6] without color-mix(), the html element gets resumen-tv while the Resumen is open | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:20 | Met |
+| STACK-R7 | S5 | [STACK-R7] the TV stylesheet uses only hex colors and no syntax the TV ignores | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:41 | Met |
+| STACK-R8 | S5 | [STACK-R8] the TV stylesheet has a rule for every class the Resumen page and the dashboard layout write; [STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates; [STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors; [STACK-R8] the TV stylesheet applies the dark: classes inside html.dark | HEAD 4/4 pass; base 0/4 pass | tests/resumen-tv.test.cjs:100 | Met |
+| STACK-R9 | S5 | [STACK-R9] only the Resumen page loads the TV stylesheet | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:146 | Met |
 | STACK-R10 | S5 | - | - | - | Unverified: non-behavioral, needs waive |
-| STACK-R11 | S3 | [STACK-R11] /tickets/{ticketId} redirects to the open panel, reading params as a promise | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:28 | Unverified: mutation not configured |
+| STACK-R11 | S3 | [STACK-R11] /tickets/{ticketId} redirects to the open panel, reading params as a promise | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:28 | Met |
 | STACK-R12 | S3 | [STACK-R12] cn() keeps only the last of two Tailwind 4 classes for the same property | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:98 | Waived: Verified |
-| STACK-R13 | S3 | [STACK-R13] globals.css imports tw-animate-css | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:112 | Unverified: mutation not configured |
+| STACK-R13 | S3 | [STACK-R13] globals.css imports tw-animate-css | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:112 | Met |
 | STACK-R14 | S8 | [STACK-R14] globals.css keeps the color and --radius values of :root and .dark | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:129 | Met |
 | STACK-R15 | proposed | [STACK-R15] next.config.mjs headers() returns the same security headers as before the upgrade | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:43 | Met |
 
@@ -59,5 +59,5 @@ Generated: 2026-12-23T12:21:18.420Z
 
 ## Verdict
 Verdict: pending
-Evidence: c4db37ff646542ff147b6d8a78042d4e1023247a28ab7cd75496803dba16d3fa
+Evidence: 438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b
 Runs: 1
