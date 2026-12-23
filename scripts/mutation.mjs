@@ -4,7 +4,7 @@
 // imports have nothing Stryker can mutate.
 // Two runs: the Resumen imports tv-compat.ts, and Stryker's instrumentation adds code to it that the TV
 // stylesheet generator then scans as classes. So the mutants of tv-compat.ts run without the generator tests.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 import { Stryker } from '@stryker-mutator/core';
 
@@ -18,6 +18,8 @@ const RUNS = [
   },
 ];
 
+// A failed run must leave no report behind, or the evidence would score the previous run.
+rmSync(REPORT, { force: true });
 const files = {};
 for (const { mutate, command } of RUNS) {
   const results = await new Stryker({
