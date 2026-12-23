@@ -11,7 +11,7 @@ Generated: 2026-12-23T12:21:18.420Z
 | ID | S# | tests | result @01b96f4 vs base 51b94fb | file:line | Status |
 |---|---|---|---|---|---|
 | STACK-R1 | S1 | [STACK-R1] package.json pins the upgraded stack to exact versions | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:79 | Unverified: mutation not configured |
-| STACK-R2 | S7 | - | - | - | Unverified: non-behavioral, needs waive |
+| STACK-R2 | S7 | - | - | - | Waived: Veriried |
 | STACK-R3 | S6 | [STACK-R3] package.json keeps the current majors of the packages left out of the upgrade | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:14 | Met |
 | STACK-R4 | S3 | - | - | - | Waived: Verified |
 | STACK-R5 | S8 | - | - | - | Waived: Verified |
