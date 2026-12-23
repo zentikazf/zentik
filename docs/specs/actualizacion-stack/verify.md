@@ -19,7 +19,7 @@ Generated: 2026-12-23T14:01:03.742Z
 | STACK-R7 | S5 | [STACK-R7] the TV stylesheet uses only hex colors and no syntax the TV ignores | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:41 | Met |
 | STACK-R8 | S5 | [STACK-R8] the TV stylesheet has a rule for every class the Resumen page and the dashboard layout write; [STACK-R8] the committed TV stylesheet is exactly what pnpm tv-css generates; [STACK-R8] in dark mode the TV stylesheet keeps the one-side border colors; [STACK-R8] the TV stylesheet applies the dark: classes inside html.dark | HEAD 4/4 pass; base 0/4 pass | tests/resumen-tv.test.cjs:100 | Met |
 | STACK-R9 | S5 | [STACK-R9] only the Resumen page loads the TV stylesheet | HEAD 1/1 pass; base 0/1 pass | tests/resumen-tv.test.cjs:146 | Met |
-| STACK-R10 | S5 | - | - | - | Unverified: non-behavioral, needs waive |
+| STACK-R10 | S5 | - | - | - | Waived: verified |
 | STACK-R11 | S3 | [STACK-R11] /tickets/{ticketId} redirects to the open panel, reading params as a promise | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:28 | Met |
 | STACK-R12 | S3 | [STACK-R12] cn() keeps only the last of two Tailwind 4 classes for the same property | HEAD 1/1 pass; base 1/1 pass | tests/actualizacion-stack.test.cjs:98 | Waived: Verified |
 | STACK-R13 | S3 | [STACK-R13] globals.css imports tw-animate-css | HEAD 1/1 pass; base 0/1 pass | tests/actualizacion-stack.test.cjs:112 | Met |

@@ -100,6 +100,16 @@
         "email": "jf0981157235@gmail.com"
       },
       "code_fingerprint": "c4db37ff646542ff147b6d8a78042d4e1023247a28ab7cd75496803dba16d3fa"
+    },
+    {
+      "row": "STACK-R10",
+      "reason": "verified",
+      "at": "2026-12-23T14:03:29.153Z",
+      "by": {
+        "name": "",
+        "email": "jf0981157235@gmail.com"
+      },
+      "code_fingerprint": "438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b"
     }
   ]
 }
