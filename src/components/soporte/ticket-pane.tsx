@@ -282,7 +282,7 @@ function LoadedPane({
           </div>
         </div>
 
-        <h2 className="mt-2 text-xl font-semibold leading-tight text-foreground lg:text-2xl">{ticket.title}</h2>
+        <h2 className="mt-2 text-xl font-semibold leading-tight text-foreground lg:text-2xl lg:leading-8">{ticket.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
           <StatusChip status={ticket.status} closeReason={ticket.closeReason} />
           <CriticalityBars value={criticality} />
@@ -374,7 +374,7 @@ function LoadedPane({
                 onClick={() => setTab(value)}
                 className={cn(
                   '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                   tab === value ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >

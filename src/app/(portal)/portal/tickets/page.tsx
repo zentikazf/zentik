@@ -233,7 +233,7 @@ export default function PortalTicketsPage() {
  <div className="flex items-start justify-between gap-2">
  <div className="min-w-0 flex-1">
  <span className="text-[10px] font-mono text-muted-foreground/50">#{ticket.ticketNumber || ticket.id.slice(-8).toUpperCase()}</span>
- <h3 className="text-[13px] sm:text-sm font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 sm:truncate leading-snug mt-0.5">{ticket.title}</h3>
+ <h3 className="text-[13px] sm:text-sm font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 sm:truncate leading-snug sm:leading-5 mt-0.5">{ticket.title}</h3>
  </div>
  <Badge className={cn(statusBadge, 'text-[10px] font-semibold shrink-0 whitespace-nowrap')}>
  {statusLabel}

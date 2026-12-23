@@ -46,7 +46,7 @@ function MessageBubble({ message }: { message: UiMessage }) {
         )}
       >
         {isUser ? (
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
         ) : (
           <RenderMarkdown content={message.content} />
         )}

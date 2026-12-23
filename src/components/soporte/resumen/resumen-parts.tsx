@@ -22,7 +22,7 @@ import type { TicketCounters, TicketStatus } from '@/types/ticket.types';
 // Piezas del Resumen de Soporte (S6): indicadores, franja por estado, "Por cliente" y "Por asesor". Cada número
 // que lleva a la bandeja es un enlace con los filtros del Resumen (FC5).
 
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background';
+const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background';
 const EYEBROW = 'text-[11px] font-medium uppercase tracking-wide text-muted-foreground';
 const CARD = 'rounded-xl border border-border bg-card';
 /** Título de un indicador: siempre ocupa dos renglones, así los números de una fila quedan alineados aunque
@@ -273,7 +273,7 @@ export function ByAssignee({ byAssignee, filters }: { byAssignee: TicketsSummary
               <td className="px-2.5 py-2">
                 <Link
                   href={drill.assignee(filters, row.userId)}
-                  className="flex min-w-0 items-center gap-2 after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  className="flex min-w-0 items-center gap-2 after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
                   <AssigneeAvatar
                     user={row.userId ? { name: row.name ?? '', image: row.image } : null}

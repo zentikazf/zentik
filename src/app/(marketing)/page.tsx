@@ -59,7 +59,7 @@ export default function LandingPage() {
    Ver el comentario largo en `(auth)/login/page.tsx`. href original: "/register" */}
  <Link
  href="/login"
- className="rounded-md bg-primary px-8 py-3 text-base font-medium text-primary-foreground shadow hover:bg-primary/90"
+ className="rounded-md bg-primary px-8 py-3 text-base font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
  >
  Iniciar sesion
  </Link>
@@ -88,7 +88,7 @@ export default function LandingPage() {
  {features.map((feature) => (
  <div
  key={feature.title}
- className="rounded-lg border bg-card p-6 shadow-sm transition-shadow hover:shadow-md"
+ className="rounded-lg border bg-card p-6 shadow-xs transition-shadow hover:shadow-md"
  >
  <div className="text-3xl">{feature.icon}</div>
  <h3 className="mt-4 text-lg font-semibold">{feature.title}</h3>
@@ -112,7 +112,7 @@ export default function LandingPage() {
    "Empezar gratis — sin tarjeta de credito" (prometia un alta que ya no existe). */}
  <Link
  href="/login"
- className="mt-8 inline-block rounded-md bg-primary px-8 py-3 text-base font-medium text-primary-foreground shadow hover:bg-primary/90"
+ className="mt-8 inline-block rounded-md bg-primary px-8 py-3 text-base font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
  >
  Iniciar sesion
  </Link>

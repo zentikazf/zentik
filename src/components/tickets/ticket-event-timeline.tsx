@@ -95,14 +95,14 @@ export function TicketEventTimeline({ ticketId, refreshKey }: TicketEventTimelin
         return (
           <li key={ev.id} className="relative">
             <span className={cn(
-              'absolute -left-[22px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-card border border-border',
+              'absolute left-[-22px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-card border border-border',
               SOURCE_COLOR[ev.source],
             )}>
               <Icon className="h-2.5 w-2.5" />
             </span>
             <div className="text-xs text-foreground">{describeEvent(ev)}</div>
             {importedNoteText(ev) && (
-              <p className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1 text-xs text-foreground">
+              <p className="mt-1 whitespace-pre-wrap wrap-break-word rounded-md bg-muted px-2 py-1 text-xs text-foreground">
                 {importedNoteText(ev)}
               </p>
             )}

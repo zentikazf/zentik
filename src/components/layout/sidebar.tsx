@@ -319,7 +319,7 @@ export function Sidebar({ isOpen, onClose, onToggle }: SidebarProps) {
  {/* Overlay */}
  {isOpen && (
  <div
- className="md:hidden fixed inset-0 z-50 bg-foreground/20 backdrop-blur-sm"
+ className="md:hidden fixed inset-0 z-50 bg-foreground/20 backdrop-blur-xs"
  onClick={onClose}
  />
  )}

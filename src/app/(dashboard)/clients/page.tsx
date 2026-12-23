@@ -356,7 +356,7 @@ export default function ClientsPage() {
           <button
             onClick={() => setActiveTab('active')}
             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
-              activeTab === 'active' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              activeTab === 'active' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Activos
@@ -364,7 +364,7 @@ export default function ClientsPage() {
           <button
             onClick={() => setActiveTab('archived')}
             className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
-              activeTab === 'archived' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              activeTab === 'archived' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Archivados
@@ -681,7 +681,7 @@ export default function ClientsPage() {
                     value={portalName}
                     onChange={(e) => setPortalName(e.target.value)}
                     placeholder="Nombre del usuario"
-                    className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
                   />
                 </div>
                 <div>
@@ -691,7 +691,7 @@ export default function ClientsPage() {
                     value={portalEmail}
                     onChange={(e) => setPortalEmail(e.target.value)}
                     placeholder="cliente@empresa.com"
-                    className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-ring"
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">

@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
  }
 
  return (
- <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
+ <div className="rounded-xl border border-border bg-card p-8 shadow-xs">
  <div className="text-center">
  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
  <Mail className="h-7 w-7 text-primary"/>
@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
  }}
  placeholder="tu@email.com"
  autoComplete="email"
- className={`mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+ className={`mt-1.5 block w-full rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 ${
  fieldError
  ? 'border-destructive/30 bg-destructive/10 focus:border-destructive focus:ring-red-200'
  : 'border-border bg-muted focus:border-primary focus:ring-ring/20'

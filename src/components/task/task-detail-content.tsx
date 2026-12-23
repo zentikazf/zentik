@@ -522,7 +522,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  ) : editDesc ? (
  <Textarea autoFocus value={descDraft} onChange={(e) => setDescDraft(e.target.value)} onBlur={saveDesc} rows={6} className="border-none px-0 focus-visible:ring-0 resize-none" placeholder="Agregar descripción..."/>
  ) : (
- <p onClick={() => setEditDesc(true)} className="whitespace-pre-wrap text-sm text-muted-foreground cursor-text hover:bg-muted/50 rounded-lg px-1 -mx-1 py-1 transition-colors min-h-[3rem]">{task.description || 'Haz clic para agregar una descripción...'}</p>
+ <p onClick={() => setEditDesc(true)} className="whitespace-pre-wrap text-sm text-muted-foreground cursor-text hover:bg-muted/50 rounded-lg px-1 -mx-1 py-1 transition-colors min-h-12">{task.description || 'Haz clic para agregar una descripción...'}</p>
  )}
  </div>
 
@@ -635,7 +635,7 @@ export function TaskDetailContent({ taskId, projectId, mode, onClose, onUpdated 
  ) : tab === 'chat' && ticketChat ? (
  // Montado sólo con la pestaña activa: TicketChat entra a la room del socket al montarse.
  ticketChat.isMember ? (
- <TicketChat channelId={ticketChat.channelId} className="h-[28rem]" />
+ <TicketChat channelId={ticketChat.channelId} className="h-112" />
  ) : (
  <div className="flex flex-col items-center gap-3 py-8 text-center">
  <p className="text-sm text-muted-foreground">No sos parte de esta conversación.</p>

@@ -10,6 +10,7 @@ import { SoporteSectionHeader } from '@/components/soporte/soporte-section-heade
 import { ApiError, getToken } from '@/lib/api-client';
 import { businessDayKey } from '@/lib/business-time';
 import { countersFailure } from '@/lib/tickets-inbox';
+import { markTvStyles } from '@/lib/tv-compat';
 import { cn } from '@/lib/utils';
 import {
   dailyCsvPath,
@@ -72,6 +73,8 @@ export function SoporteResumen() {
   const [exporting, setExporting] = useState(false);
   const [noFlexGap, setNoFlexGap] = useState(false);
   useEffect(() => setNoFlexGap(flexGapUnsupported()), []);
+  // En la tele, la hoja propia del Resumen (src/styles/resumen-tv.css) reemplaza a Tailwind mientras está abierto.
+  useEffect(() => markTvStyles(document.documentElement, CSS), []);
 
   useEffect(() => {
     if (!orgId) return;
@@ -181,8 +184,7 @@ export function SoporteResumen() {
   };
 
   return (
-    // `resumen-compat`: colores en hex para navegadores sin oklch() (globals.css).
-    <div className={cn('resumen-compat space-y-6', noFlexGap && 'no-flex-gap')}>
+    <div className={cn('space-y-6', noFlexGap && 'no-flex-gap')}>
       <SoporteSectionHeader
         active="resumen"
         meta={updatedAt && <span className="font-mono text-xs text-muted-foreground">{updatedLabel(updatedAt)}</span>}

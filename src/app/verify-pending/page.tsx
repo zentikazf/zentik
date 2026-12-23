@@ -50,7 +50,7 @@ export default function VerifyPendingPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-xl border border-warning/30 bg-card p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-xl border border-warning/30 bg-card p-8 shadow-xs">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-warning/10">
           <MailCheck className="h-7 w-7 text-warning" />
         </div>
