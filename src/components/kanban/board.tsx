@@ -19,6 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { KanbanColumn } from './column';
 import { KanbanCard } from './card';
+import { matchesSearch } from '@/components/project-board/card-view';
 import type { BoardColumn, Task } from '@/types';
 import { useBoardStore } from '@/stores/use-board-store';
 import { api, ApiError } from '@/lib/api-client';
@@ -30,7 +31,9 @@ interface KanbanBoardProps {
  columns: BoardColumn[];
  currentUserId?: string;
  currentUserRoleId?: string;
- showOnlyMyTasks?: boolean;
+  showOnlyMyTasks?: boolean;
+  /** Client-side text filter over the loaded cards. */
+  search?: string;
  onEditColumn?: (column: any) => void;
  onDeleteColumn?: (columnId: string) => void;
  onAddTask?: (columnId: string) => void;
@@ -43,6 +46,7 @@ export function KanbanBoard({
  currentUserId,
  currentUserRoleId,
  showOnlyMyTasks,
+ search,
  onEditColumn,
  onDeleteColumn,
  onAddTask,
@@ -176,14 +180,22 @@ export function KanbanBoard({
  onDragStart={handleDragStart}
  onDragEnd={handleDragEnd}
  >
- <div className="flex gap-4 overflow-x-auto pb-4">
+ <div className="flex items-stretch gap-3 overflow-x-auto pb-1 lg:h-[calc(100dvh-14.5rem)] lg:min-h-96">
  <SortableContext
  items={columns.map((c) => c.id)}
  strategy={horizontalListSortingStrategy}
  >
  {columns.map((column) => {
- const filteredColumn = showOnlyMyTasks && currentUserId
- ? { ...column, tasks: (column.tasks || []).filter((t) => (t as any).assignments?.some((a: any) => a.user.id === currentUserId) || t.assignees?.some((a: any) => a.id === currentUserId)) }
+ const mine = showOnlyMyTasks && currentUserId;
+ const filteredColumn = mine || search
+ ? {
+ ...column,
+ tasks: (column.tasks || []).filter((t) => {
+ if (search && !matchesSearch(t as any, search)) return false;
+ if (!mine) return true;
+ return (t as any).assignments?.some((a: any) => a.user.id === currentUserId) || t.assignees?.some((a: any) => a.id === currentUserId);
+ }),
+ }
  : column;
  return (
  <KanbanColumn
