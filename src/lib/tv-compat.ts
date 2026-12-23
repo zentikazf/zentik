@@ -15,3 +15,15 @@ export function markTvStyles(root: { classList: Pick<DOMTokenList, 'add' | 'remo
   root.classList.add('resumen-tv');
   return () => root.classList.remove('resumen-tv');
 }
+
+/** La tele LG (Chromium < 84) ignora `gap` en flex; con `.no-flex-gap`, globals.css separa con márgenes. */
+export function flexGapUnsupported(): boolean {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute';
+  probe.appendChild(document.createElement('div'));
+  probe.appendChild(document.createElement('div'));
+  document.body.appendChild(probe);
+  const unsupported = probe.scrollHeight !== 1;
+  document.body.removeChild(probe);
+  return unsupported;
+}

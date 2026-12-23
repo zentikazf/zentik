@@ -2,6 +2,8 @@
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Tokens y tipografía de BoardUI, sin los que cambiarían el resto de la app. */
+@import '../styles/boardui.css';
 
 @custom-variant dark (&:is(.dark *));
 /* Como en Tailwind 3: `hover:` también aplica en pantallas táctiles (Tailwind 4 lo limita a `(hover: hover)`). */
