@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import { RiAddLine, RiBarChartLine, RiRefreshLine } from '@remixicon/react';
 import { Button } from '@/components/base/buttons/button';
 import { Skeleton } from '@/components/base/skeleton/skeleton';
-import { DailyChart, SEGMENT_LABELS, SegmentSwatch } from '@/components/soporte/resumen/resumen-chart';
 import { SoporteSectionHeader } from '@/components/soporte/soporte-section-header';
 import { NewTicketDialog } from '@/components/tickets/new-ticket-dialog';
 import { updatedLabel } from '@/lib/support-summary';
 import { flexGapUnsupported, markTvStyles } from '@/lib/tv-compat';
 import { cx } from '@/utils/cx';
-import { ByAssignee, ByClient, Card, Stats, StatusStrip } from './cards';
+import { ByAssignee, ByClient, Stats, StatusStrip } from './cards';
+import { DailyCard } from './daily-chart';
 import { FiltersBar } from './filters';
 import { useResumen } from './use-resumen';
 
@@ -64,24 +64,9 @@ export function ResumenBoardui() {
         // Mientras llega el período nuevo queda el anterior, atenuado.
         <div aria-busy={loading} className={cx('flex flex-col gap-4 transition-opacity', loading && 'opacity-60')}>
           <Stats summary={summary} filters={filters} open={open} />
-          <Card
-            id="resumen-por-dia"
-            title="Ingresos por día"
-            hint="Clic en un día para verlo en Soporte"
-            action={
-              <div className="ml-auto flex items-center gap-4 text-caption-1-medium text-text-secondary">
-                {SEGMENT_LABELS.map((s) => (
-                  <span key={s.key} className="inline-flex items-center gap-1.5">
-                    <SegmentSwatch segment={s.key} />
-                    {s.label}
-                  </span>
-                ))}
-              </div>
-            }
-          >
-            <DailyChart days={summary.byDay} filters={filters} />
+          <DailyCard summary={summary} filters={filters}>
             <StatusStrip byStatus={summary.byStatus} filters={filters} />
-          </Card>
+          </DailyCard>
           <div className="grid gap-4 xl:grid-cols-2">
             <ByClient byClient={summary.byClient} filters={filters} />
             <ByAssignee byAssignee={summary.byAssignee} filters={filters} />
