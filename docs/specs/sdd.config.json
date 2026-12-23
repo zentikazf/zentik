@@ -9,7 +9,7 @@
   "base_setup_command": null,
   "mutation_command": "node scripts/mutation.mjs",
   "mutation_report": "reports/mutation/mutation.json",
-  "mutation_threshold": null,
+  "mutation_threshold": 70,
   "risk_paths": {
     "1": [],
     "2": [
