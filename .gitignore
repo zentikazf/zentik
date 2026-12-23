@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # Written and re-added by `next dev` (Next 16 agent rules); not project code
 AGENTS.md
+
+# StrykerJS sandbox and reports (stryker.config.mjs)
+.stryker-tmp/
+/reports/

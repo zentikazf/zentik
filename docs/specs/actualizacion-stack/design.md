@@ -82,6 +82,7 @@ Dos entregas, cada una con su PR a develop y su vista previa de Vercel. La rama 
 | tailwind-merge | 3.7.3 | 2026-12-01 | MIT |
 | tw-animate-css | 1.4.0 | 2025-09-24 | MIT |
 | tailwindcss-v3 (alias `npm:tailwindcss@3.4`, solo dev, para la hoja de la tele) | última 3.4.x con 14 días | a confirmar | MIT |
+| @stryker-mutator/core (solo dev, mutation testing de la verificación; S11 del ledger) | 9.6.1 (la 10.x pide Node 22 y el CI usa 20) | 2026-04-10 | Apache-2.0 |
 
 - Salen `tailwindcss-animate` y `autoprefixer`.
 - CVE: el día de la instalación se corre `pnpm audit` y la salida va al ledger. Un CVE alto o crítico en estas versiones bloquea la entrega.

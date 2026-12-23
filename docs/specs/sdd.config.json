@@ -7,8 +7,8 @@
   ],
   "format_command": null,
   "base_setup_command": null,
-  "mutation_command": null,
-  "mutation_report": null,
+  "mutation_command": "node scripts/mutation.mjs",
+  "mutation_report": "reports/mutation/mutation.json",
   "mutation_threshold": null,
   "risk_paths": {
     "1": [],

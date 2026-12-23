@@ -27,8 +27,9 @@ test("[STACK-R6] without color-mix(), the html element gets resumen-tv while the
   assert.deepEqual([...tv.classes], []);
 
   const modern = fakeRoot();
-  markTvStyles(modern, browser(true))();
-  assert.deepEqual([...modern.classes], []);
+  const cleanup = markTvStyles(modern, browser(true));
+  assert.deepEqual([...modern.classes], [], "a browser with color-mix() must not get resumen-tv");
+  cleanup();
 
   const component = fs.readFileSync("src/components/soporte/resumen/soporte-resumen.tsx", "utf8");
   assert.ok(
