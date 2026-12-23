@@ -27,7 +27,7 @@ const SEGMENTS: { key: SegmentKey; label: string; className?: string }[] = [
   { key: 'rest', label: 'Resto', className: 'fill-muted-foreground' },
 ];
 
-const dayLabel = (d: Day) => {
+export const dayLabel = (d: Day) => {
   const s = daySegments(d);
   return `${formatDayKey(d.day)}: ingresados ${d.created}, SLA vencido ${s.breached}, resueltos ${s.resolved}, resto ${s.rest}. Ver en Soporte`;
 };
@@ -36,7 +36,7 @@ const dayLabel = (d: Day) => {
  * Las partes con tickets, en píxeles: proporcionales a lo que aportan, ninguna por debajo de `MIN_SEGMENT`, con un
  * hueco entre ellas si entra. La parte más grande absorbe lo que el mínimo agrega, así la barra mide lo mismo.
  */
-function stackSegments(d: Day, top: number, height: number) {
+export function stackSegments(d: Day, top: number, height: number) {
   const counts = daySegments(d);
   const parts = SEGMENTS.filter((s) => counts[s.key] > 0);
   const gap = parts.length > 1 && height >= parts.length * (MIN_SEGMENT + SEGMENT_GAP) ? SEGMENT_GAP : 0;
