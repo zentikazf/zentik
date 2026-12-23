@@ -10,6 +10,7 @@ const loader = require("./load-typescript.cjs");
 
 const SHEET = "src/styles/resumen-tv.css";
 const PAGE = "src/app/(dashboard)/tickets/resumen/page.tsx";
+const BOARD_PAGE = "src/app/(dashboard)/tickets/resumen-tv/page.tsx";
 
 function fakeRoot() {
   const classes = new Set();
@@ -35,6 +36,11 @@ test("[STACK-R6] without color-mix(), the html element gets resumen-tv while the
   assert.ok(
     /useEffect\(\(\) => markTvStyles\(document\.documentElement, CSS\), \[\]\)/.test(component),
     "SoporteResumen does not mark <html> on mount",
+  );
+  const boardui = fs.readFileSync("src/components/soporte/resumen-boardui/resumen-boardui.tsx", "utf8");
+  assert.ok(
+    /useEffect\(\(\) => markTvStyles\(document\.documentElement, CSS\), \[\]\)/.test(boardui),
+    "ResumenBoardui does not mark <html> on mount",
   );
 });
 
@@ -100,7 +106,7 @@ function selectorClasses(selector) {
 test("[STACK-R8] the TV stylesheet has a rule for every class the Resumen page and the dashboard layout write", async () => {
   const generator = await import(pathToFileURL(path.resolve("scripts/build-tv-css.mjs")).href);
   const sources = generator.resumenSources();
-  assert.ok(sources.includes(PAGE) && sources.includes("src/app/(dashboard)/layout.tsx"), "import graph misses its roots");
+  assert.ok(sources.includes(PAGE) && sources.includes(BOARD_PAGE) && sources.includes("src/app/(dashboard)/layout.tsx"), "import graph misses its roots");
 
   const defined = new Set();
   const sheet = fs.readFileSync(SHEET, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -143,7 +149,7 @@ test("[STACK-R8] the TV stylesheet applies the dark: classes inside html.dark", 
   assert.ok(darkRules.includes(".resumen-tv.dark .dark\\:invert"), "the logo's dark:invert is missing");
 });
 
-test("[STACK-R9] only the Resumen page loads the TV stylesheet", () => {
+test("[STACK-R9] only the two Resumen pages load the TV stylesheet", () => {
   const importers = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -156,5 +162,50 @@ test("[STACK-R9] only the Resumen page loads the TV stylesheet", () => {
     }
   };
   walk("src");
-  assert.deepEqual(importers, [PAGE]);
+  assert.deepEqual(importers.sort(), [BOARD_PAGE, PAGE].sort());
+});
+
+// BoardUI (src/styles/boardui.css) on the TV. `extra` asks for classes besides the ones the sources write, so these
+// hold whatever the pages use today.
+const BOARD_CLASSES = [
+  "bg-background-secondary-default", "text-body-medium", "shadow-card", "rounded-2lg", "bg-button-primary",
+  "text-status-lime-text", "bg-text-primary/8", "ps-2", "h-13", "bg-linear-to-b",
+];
+async function boardSheet() {
+  const generator = await import(pathToFileURL(path.resolve("scripts/build-tv-css.mjs")).href);
+  return require("postcss").parse(await generator.buildTvCss(BOARD_CLASSES));
+}
+function declsFor(sheet, selector) {
+  const out = {};
+  sheet.walkRules((rule) => {
+    if (rule.parent.type === "root" && rule.selectors.includes(selector)) rule.walkDecls((d) => (out[d.prop] = d.value));
+  });
+  return out;
+}
+
+test("[BOARDUI-S4] the TV sheet gets the BoardUI tokens, type, shadows and utilities in hex, light and dark", async () => {
+  const sheet = await boardSheet();
+  // neutral-100 and neutral-900 of Tailwind 4.
+  assert.equal(declsFor(sheet, ".resumen-tv .bg-background-secondary-default")["background-color"], "#f5f5f5");
+  assert.equal(declsFor(sheet, ".resumen-tv.dark .bg-background-secondary-default")["background-color"], "#171717");
+  const body = declsFor(sheet, ".resumen-tv .text-body-medium");
+  assert.equal(body["font-size"], "0.875rem");
+  assert.equal(body["line-height"], "1.25rem");
+  assert.equal(body["font-weight"], "500");
+  assert.match(declsFor(sheet, ".resumen-tv .shadow-card")["--tw-shadow"], /0 1px 1px 0 #0000000d/);
+  assert.match(declsFor(sheet, ".resumen-tv .rounded-2lg")["border-radius"], /^10px$/);
+  assert.equal(declsFor(sheet, ".resumen-tv .bg-button-primary")["background-image"], "var(--gradient-button-primary-default)");
+  assert.match(declsFor(sheet, "html.resumen-tv")["--gradient-button-primary-default"], /^linear-gradient\(180deg, #[0-9a-f]{6}\s+0%, #[0-9a-f]{6}\s+100%\)$/);
+  assert.match(declsFor(sheet, ".resumen-tv .text-status-lime-text").color, /^#[0-9a-f]{6}$/);
+});
+
+test("[BOARDUI-S4] the TV sheet spells Tailwind 4 only BoardUI classes and logical properties for Chromium 68", async () => {
+  const sheet = await boardSheet();
+  assert.equal(declsFor(sheet, ".resumen-tv .ps-2")["padding-left"], "0.5rem");
+  assert.equal(declsFor(sheet, ".resumen-tv .h-13").height, "3.25rem");
+  assert.match(declsFor(sheet, ".resumen-tv .bg-linear-to-b")["background-image"], /^linear-gradient\(to bottom/);
+  assert.match(declsFor(sheet, ".resumen-tv .bg-text-primary\\/8")["background-color"], /^#0a0a0a14$/);
+  const logical = [];
+  sheet.walkDecls(/-(inline|block)(-start|-end)?$|^inset-/, (d) => logical.push(d.prop));
+  assert.deepEqual(logical.filter((p) => p !== "inline-block"), []);
 });
