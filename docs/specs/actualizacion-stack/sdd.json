@@ -1,6 +1,6 @@
 {
   "feature": "actualizacion-stack",
-  "status": "open",
+  "status": "closed",
   "mode": "solo",
   "branch": "feat/actualizacion-stack",
   "base_sha": "51b94fb21e81261438b48889d3df8dea319b9de3",
@@ -111,5 +111,8 @@
       },
       "code_fingerprint": "438e8a3d52f80c4a48f483fc6e2d19223b448e7b225c958f8efe44c6258a6d0b"
     }
-  ]
+  ],
+  "closed_at": "2026-12-23T15:01:08.118Z",
+  "closed_head": "b9f69cf1ef23eba529c2255f142ed07417361c52",
+  "archive_report": "Archive report: actualizacion-stack\nClosed: 2026-12-23 on branch feat/actualizacion-stack\nCapability: STACK (docs/specs/capabilities/stack.md)\nApprovals: 2, last 2026-12-23\nRows: STACK-R1 Met; STACK-R2 Waived: Veriried; STACK-R3 Met; STACK-R4 Waived: Verified; STACK-R5 Waived: Verified; STACK-R6 Met; STACK-R7 Met; STACK-R8 Met; STACK-R9 Met; STACK-R10 Waived: verified; STACK-R11 Met; STACK-R12 Waived: Verified; STACK-R13 Met; STACK-R14 Met; STACK-R15 Met\nVerdict: PASS after 2 verifier run(s)\nChecks: approval current, evidence matches HEAD, rows closed (sdd.mjs close, checker 0.1.0)\nEnforcement: ci\nDocs: docs/specs/actualizacion-stack/requirements.md, design.md, verify.md\nCommits:\n  b9f69cf docs(stack): veredicto PASS del verificador (corrida 2 de 2)\n  2c61741 chore(ci): copia del verificador de specs al día con el plugin cto-flow\n  32cb150 docs(sdd): waive STACK-R10 in actualizacion-stack\n  1cd256f docs(stack): evidencia con mutation testing, solo falta la tele\n  1fe879d chore(stack): umbral de mutation testing en 70\n  b89ee06 fix(stack): la corrida de mutation borra el reporte anterior antes de empezar\n  66747e3 test(stack): mutation testing con Stryker para las filas de la spec\n  e5a6a9b docs(sdd): waive STACK-R2 in actualizacion-stack\n  e6f567d docs(sdd): waive STACK-R5 in actualizacion-stack\n  1f63094 docs(sdd): waive STACK-R4 in actualizacion-stack\n  dff1af1 docs(sdd): waive STACK-R12 in actualizacion-stack\n  01b96f4 docs(sdd): approve actualizacion-stack\n  3f0613f docs(sdd): spec actualizacion-stack for approval\n  55c4dbc docs(stack): decisión 4A sobre STACK-R12 en el ledger\n  1d1bc3a docs(stack): evidencia de la spec y revisión de la corrección\n  be395ed fix(stack): compilar para los navegadores de Next 14 para que la tele corra el Resumen\n  eb274aa fix(stack): clases de Tailwind 4 e inset en la hoja de la tele\n  d563f06 test(stack): nombre del test de R6 sin el signo >\n  e37e81e chore(stack): ignorar el AGENTS.md que escribe next dev\n  7fe717b fix(stack): bordes de un lado en la tele en modo oscuro\n  9a890be fix(stack): que Tailwind 4 se vea igual que Tailwind 3\n  018db0f feat(stack): hoja de estilos propia del Resumen para la tele LG\n  3b7e85c feat(stack): Tailwind 4.3.5 con la configuración en globals.css\n  398b750 chore(stack): next-env.d.ts fuera de git, como pide Next 16\n  7473969 feat(stack): Next 16.5.1 y React 19.3.1, todavía con Tailwind 3\n  0a46fe1 chore(sdd): archivos de riesgo y registro de actualizacion-stack\n  4c6cb91 docs(sdd): approve actualizacion-stack\n  98fa7fb docs(sdd): spec actualizacion-stack for approval\n  b680df4 Merge pull request #89 from zentikazf/feat/tarjetas-abiertos-asignados\n  54af881 Merge pull request #88 from zentikazf/fix/barra-estados-soporte\nPending: merge to the default branch is the user's decision."
 }
