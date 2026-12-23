@@ -1057,6 +1057,12 @@ html.resumen-tv {
 .resumen-tv .-bottom-px {
   bottom: -1px;
 }
+.resumen-tv .-end-1\.5 {
+  right: -0.375rem;
+}
+.resumen-tv .-top-1\.5 {
+  top: -0.375rem;
+}
 .resumen-tv .bottom-6 {
   bottom: 1.5rem;
 }
@@ -2744,6 +2750,9 @@ html.resumen-tv {
 .resumen-tv .ring-inset {
   --tw-ring-inset: inset;
 }
+.resumen-tv .ring-background-secondary-default {
+  --tw-ring-color: #f5f5f5;
+}
 .resumen-tv .ring-blue-600\/20 {
   --tw-ring-color: #2563eb33;
 }
@@ -4231,6 +4240,9 @@ background-image: var(--gradient-button-danger-default); }
 .resumen-tv.dark .shadow-primary\/10 {
   --tw-shadow-color: #e5e5e51a;
   --tw-shadow: var(--tw-shadow-colored);
+}
+.resumen-tv.dark .ring-background-secondary-default {
+  --tw-ring-color: #171717;
 }
 .resumen-tv.dark .ring-blue-600\/20 {
   --tw-ring-color: #2563eb33;

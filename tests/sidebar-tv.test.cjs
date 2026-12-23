@@ -35,3 +35,10 @@ test("[BOARDUI-S2] the sidebar spaces its rows with margins where flex gap is mi
   assert.ok(/useEffect\(\(\) => setNoFlexGap\(flexGapUnsupported\(\)\), \[\]\)/.test(sidebar), "the sidebar does not detect flex gap on mount");
   assert.equal(sidebar.match(/noFlexGap && 'no-flex-gap'/g)?.length, 2, "the desktop panel and the mobile drawer must both get .no-flex-gap");
 });
+
+test("[BOARDUI-S2] the collapsed rail keeps the live counters visible, capped at 9+", () => {
+  const sidebar = fs.readFileSync("src/components/layout/sidebar.tsx", "utf8");
+  assert.ok(/collapsed && rail \?/.test(sidebar), "the rail needs its own counter over the icon");
+  assert.equal(sidebar.match(/rail=\{railCount\(/g)?.length, 2, "nav rows and notifications must both pass their rail counter");
+  assert.ok(/const railCount = \(n: number\) => \(n > 9 \? '9\+' : n > 0 \? String\(n\) : undefined\)/.test(sidebar), "the rail counter is capped at 9+");
+});

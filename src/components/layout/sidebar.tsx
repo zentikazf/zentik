@@ -98,11 +98,22 @@ const rowClass = (collapsed: boolean, selected: boolean) =>
  selected ? 'bg-linear-to-b from-accent-500 to-accent-600 shadow-nav-selected' : 'hover:bg-background-secondary-hover',
  );
 
-function RowBody({ icon: Icon, label, badge, selected, collapsed }: { icon: IconComponent; label: string; badge?: ReactNode; selected: boolean; collapsed: boolean }) {
+/** Counter text for the collapsed rail, where it sits over the icon. */
+const railCount = (n: number) => (n > 9 ? '9+' : n > 0 ? String(n) : undefined);
+
+function RowBody({ icon: Icon, label, badge, rail, selected, collapsed }: { icon: IconComponent; label: string; badge?: ReactNode; rail?: string; selected: boolean; collapsed: boolean }) {
  return (
  <>
  <span className="flex min-w-0 items-center gap-2">
+ <span className="relative flex shrink-0">
  <Icon className={cx('size-5 shrink-0', selected ? 'text-white' : 'text-foreground-icon-secondary')} aria-hidden />
+ {/* The rail hides the row's counter, so a small one sits on the icon; the hidden one still names the row. */}
+ {collapsed && rail ? (
+ <Counter color="primary" aria-hidden className="pointer-events-none absolute -end-1.5 -top-1.5 ring-2 ring-background-secondary-default">
+ {rail}
+ </Counter>
+ ) : null}
+ </span>
  <Collapsible collapsed={collapsed}>
  <span className={cx('text-body-medium whitespace-nowrap', selected ? 'text-white' : 'text-text-secondary')}>{label}</span>
  </Collapsible>
@@ -294,7 +305,7 @@ function SidebarPanel({ isActive, badgeFor, visibleItems, showSettings, mobile =
  // The desktop panel owns the shortcut; the drawer's copy would answer it twice.
  if (mobile) return;
  const onShortcut = (event: KeyboardEvent) => {
- if (event.key.toLocaleLowerCase() === 'l' && (event.metaKey || event.ctrlKey)) {
+ if (event.key.toLocaleLowerCase() === 'l' && (event.metaKey || event.ctrlKey) && window.matchMedia('(min-width: 768px)').matches) {
  event.preventDefault();
  activateSearch();
  }
@@ -316,11 +327,10 @@ function SidebarPanel({ isActive, badgeFor, visibleItems, showSettings, mobile =
  href={item.href}
  onClick={onClose}
  aria-current={selected ? 'page' : undefined}
- aria-label={item.name}
  title={collapsed ? item.name : undefined}
  className={rowClass(collapsed, selected)}
  >
- <RowBody icon={item.icon} label={item.name} badge={counter(item.href, selected)} selected={selected} collapsed={collapsed} />
+ <RowBody icon={item.icon} label={item.name} badge={counter(item.href, selected)} rail={railCount(badgeFor(item.href))} selected={selected} collapsed={collapsed} />
  </Link>
  );
  };
@@ -442,11 +452,12 @@ function SidebarPanel({ isActive, badgeFor, visibleItems, showSettings, mobile =
  {matches('Notificaciones') && (
  <Popover open={notifOpen} onOpenChange={setNotifOpen}>
  <PopoverTrigger asChild>
- <button type="button" aria-label="Notificaciones" title={collapsed ? 'Notificaciones' : undefined} className={cx(rowClass(collapsed, false), 'cursor-pointer')}>
+ <button type="button" title={collapsed ? 'Notificaciones' : undefined} className={cx(rowClass(collapsed, false), 'cursor-pointer')}>
  <RowBody
  icon={RiNotification3Line}
  label="Notificaciones"
  badge={unreadCount > 0 ? <Counter color="neutral">{unreadCount > 9 ? '9+' : unreadCount}</Counter> : undefined}
+ rail={railCount(unreadCount)}
  selected={false}
  collapsed={collapsed}
  />
